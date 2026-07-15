@@ -1,0 +1,39 @@
+{
+  "name": "@pokentara/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint app lib components",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@pokentara/config": "workspace:*",
+    "@pokentara/ui": "workspace:*",
+    "@pokentara/world-art": "workspace:*",
+    "@reown/appkit": "^1.8.22",
+    "@reown/appkit-adapter-solana": "^1.8.22",
+    "next": "^15.3.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@pokentara/eslint-config": "workspace:*",
+    "@pokentara/typescript-config": "workspace:*",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "^9.20.0",
+    "jsdom": "^29.1.1",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.7"
+  }
+}

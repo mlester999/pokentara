@@ -1,0 +1,4 @@
+{
+  "extends": "@pokentara/typescript-config/base.json",
+  "include": ["src"]
+}

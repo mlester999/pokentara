@@ -1,0 +1,23 @@
+{
+  "name": "@pokentara/world-art",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pokentara/config": "workspace:*",
+    "@pokentara/game-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@pokentara/eslint-config": "workspace:*",
+    "@pokentara/typescript-config": "workspace:*",
+    "eslint": "^9.20.0",
+    "typescript": "^5.8.0"
+  }
+}

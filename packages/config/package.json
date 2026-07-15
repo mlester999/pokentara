@@ -1,0 +1,19 @@
+{
+  "name": "@pokentara/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@pokentara/eslint-config": "workspace:*",
+    "@pokentara/typescript-config": "workspace:*",
+    "eslint": "^9.20.0",
+    "typescript": "^5.8.0"
+  }
+}

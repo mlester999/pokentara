@@ -1,0 +1,61 @@
+/*
+ * Pokentara design tokens — single source of truth for the premium interface
+ * language shared by the website, admin shell and in-game HUD.
+ * Deep navy / charcoal surfaces with a restrained warm brass accent.
+ */
+:root {
+  /* Surfaces */
+  --pk-surface-sunken: #0b101a;
+  --pk-surface: #101623;
+  --pk-surface-raised: #18202f;
+  --pk-surface-overlay: rgba(11, 16, 26, 0.72);
+  --pk-panel: rgba(16, 22, 35, 0.94);
+
+  /* Lines and borders */
+  --pk-border: #2a3547;
+  --pk-border-strong: #3b4a63;
+  --pk-divider: rgba(167, 178, 196, 0.14);
+
+  /* Text */
+  --pk-text: #eef2f7;
+  --pk-text-secondary: #a7b2c4;
+  --pk-text-faint: #6c7891;
+
+  /* Accent — warm brass, used sparingly */
+  --pk-accent: #e0a458;
+  --pk-accent-soft: #f0c98d;
+  --pk-accent-contrast: #1c1305;
+
+  /* Status */
+  --pk-positive: #5fbf77;
+  --pk-danger: #e06058;
+  --pk-warning: #d9a441;
+  --pk-info: #6aa3d8;
+
+  /* Radii */
+  --pk-radius-sm: 6px;
+  --pk-radius-md: 10px;
+  --pk-radius-lg: 14px;
+  --pk-radius-pill: 999px;
+
+  /* Spacing scale */
+  --pk-space-1: 4px;
+  --pk-space-2: 8px;
+  --pk-space-3: 12px;
+  --pk-space-4: 16px;
+  --pk-space-5: 24px;
+  --pk-space-6: 32px;
+  --pk-space-7: 48px;
+
+  /* Elevation */
+  --pk-shadow-panel: 0 8px 28px rgba(3, 6, 12, 0.55), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --pk-shadow-modal: 0 18px 48px rgba(2, 4, 9, 0.65), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+
+  /* Focus */
+  --pk-focus-ring: 0 0 0 2px #0b101a, 0 0 0 4px var(--pk-accent);
+
+  /* Type */
+  --pk-font-display: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --pk-font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pk-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', monospace;
+}

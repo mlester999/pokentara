@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "game",
+      "cwd": "apps/game",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@pokentara/game", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@pokentara/web", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@pokentara/admin", "dev"],
+      "port": 3001
+    }
+  ]
+}

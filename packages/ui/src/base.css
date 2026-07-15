@@ -1,0 +1,118 @@
+/*
+ * Shared premium base styles: buttons, panels, focus handling.
+ * Kept intentionally small — apps compose these with their own layout CSS.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--pk-focus-ring);
+  border-radius: var(--pk-radius-sm);
+}
+
+.pk-panel {
+  background: var(--pk-panel);
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius-lg);
+  box-shadow: var(--pk-shadow-panel);
+  color: var(--pk-text);
+}
+
+.pk-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  gap: var(--pk-space-2);
+  font-family: var(--pk-font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--pk-text);
+  background: var(--pk-surface-raised);
+  border: 1px solid var(--pk-border-strong);
+  border-radius: var(--pk-radius-md);
+  padding: 10px 18px;
+  min-height: 44px;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 60ms ease;
+}
+
+.pk-button:hover {
+  background: #1e2838;
+  border-color: #4a5b77;
+}
+
+.pk-button:active {
+  transform: translateY(1px);
+}
+
+.pk-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pk-button--primary {
+  background: linear-gradient(180deg, var(--pk-accent-soft), var(--pk-accent));
+  border-color: var(--pk-accent);
+  color: var(--pk-accent-contrast);
+}
+
+.pk-button--primary:hover {
+  background: linear-gradient(180deg, #f5d49d, #e6ad64);
+  border-color: var(--pk-accent-soft);
+}
+
+.pk-button--ghost {
+  background: transparent;
+  border-color: var(--pk-border);
+  color: var(--pk-text-secondary);
+}
+
+.pk-button--ghost:hover {
+  color: var(--pk-text);
+  background: rgba(167, 178, 196, 0.08);
+}
+
+.pk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--pk-font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pk-text-secondary);
+  background: var(--pk-surface-sunken);
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius-pill);
+  padding: 4px 10px;
+}
+
+.pk-chip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pk-text-faint);
+}
+
+.pk-chip--positive .pk-chip__dot {
+  background: var(--pk-positive);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-button {
+    transition: none;
+  }
+}
