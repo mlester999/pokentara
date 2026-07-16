@@ -6,6 +6,7 @@
  * presentation over the WalletBoundary — no wallet-framework imports.
  */
 import { useEffect, useRef, useState } from 'react';
+import { accountApi, accountsConfigured } from '../../lib/account-api';
 import { truncateAddress } from '../../lib/solana';
 import { useWalletBoundary } from './boundary';
 
@@ -126,6 +127,11 @@ export function WalletControl() {
             data-testid="wallet-disconnect"
             onClick={() => {
               wallet.disconnect();
+              // Explicitly disconnecting the wallet also ends the Pokentara
+              // session (first-version rule: no authenticated play survives
+              // an explicit disconnect). Fire-and-forget; without a session
+              // the API simply answers signed-out.
+              if (accountsConfigured()) void accountApi.signOut();
               setOpen(false);
             }}
           >

@@ -18,6 +18,22 @@ export const DIRECTION_ROWS: readonly Direction8[] = ['s', 'se', 'e', 'ne', 'n',
 
 export type CharacterVariant = 'traveler' | 'warden' | 'keeper';
 
+/** Player-selectable hair silhouettes (Phase 2 appearance system). */
+export type HairStyleId = 'crop' | 'fringe' | 'tied' | 'long';
+
+/**
+ * Optional frame styling used by the appearance-driven player painter.
+ * The defaults reproduce the Phase 1 look exactly, so every existing NPC
+ * sheet stays pixel-identical.
+ */
+export interface FrameStyle {
+  hairStyle: HairStyleId;
+  /** True for the broader 'sturdy' body silhouette. */
+  broad: boolean;
+}
+
+const DEFAULT_STYLE: FrameStyle = { hairStyle: 'crop', broad: false };
+
 interface FacingSpec {
   /** Eye pixel positions relative to the frame, empty for away-facing rows. */
   eyes: ReadonlyArray<[number, number]>;
@@ -75,6 +91,7 @@ function paintFrame(
   frame: number,
   pal: CharacterPalette,
   variant: CharacterVariant,
+  style: FrameStyle = DEFAULT_STYLE,
 ): void {
   const spec = FACING[dir];
   // Torso bob: walking bounces up on contact frames; idle breathes down.
@@ -111,8 +128,11 @@ function paintFrame(
 
   // ---- Torso ----
   const torsoY = oy + 8 + bob;
-  px(ctx, ox + 4, torsoY, 8, 7, pal.tunic);
-  px(ctx, ox + 4, torsoY + 5, 8, 2, pal.tunicShade);
+  // Sturdy silhouette: two pixels broader through the torso and shoulders.
+  const torsoX = style.broad ? ox + 3 : ox + 4;
+  const torsoW = style.broad ? 10 : 8;
+  px(ctx, torsoX, torsoY, torsoW, 7, pal.tunic);
+  px(ctx, torsoX, torsoY + 5, torsoW, 2, pal.tunicShade);
   if (variant === 'warden') {
     // Mustard mantle across the shoulders and a clasp.
     px(ctx, ox + 3, torsoY, 10, 3, pal.accent);
@@ -123,16 +143,18 @@ function paintFrame(
     px(ctx, ox + 4, torsoY + 4, 8, 1, pal.tunicShade);
   } else {
     // Belt with a brass buckle.
-    px(ctx, ox + 4, torsoY + 6, 8, 1, pal.boots);
+    px(ctx, torsoX, torsoY + 6, torsoW, 1, pal.boots);
     px(ctx, ox + 7, torsoY + 6, 2, 1, pal.accent);
   }
 
   // ---- Arms (swing opposite to legs while walking) ----
   const armSwing = pose === 'walk' ? (frame % 4 === 0 ? 1 : frame % 4 === 2 ? -1 : 0) : 0;
-  px(ctx, ox + 3, torsoY + 1 + armSwing, 1, 4, pal.tunicShade);
-  px(ctx, ox + 3, torsoY + 5 + armSwing, 1, 1, pal.skin);
-  px(ctx, ox + 12, torsoY + 1 - armSwing, 1, 4, pal.tunicShade);
-  px(ctx, ox + 12, torsoY + 5 - armSwing, 1, 1, pal.skin);
+  const leftArmX = style.broad ? ox + 2 : ox + 3;
+  const rightArmX = style.broad ? ox + 13 : ox + 12;
+  px(ctx, leftArmX, torsoY + 1 + armSwing, 1, 4, pal.tunicShade);
+  px(ctx, leftArmX, torsoY + 5 + armSwing, 1, 1, pal.skin);
+  px(ctx, rightArmX, torsoY + 1 - armSwing, 1, 4, pal.tunicShade);
+  px(ctx, rightArmX, torsoY + 5 - armSwing, 1, 1, pal.skin);
 
   // ---- Head ----
   const headX = ox + 5 + spec.headShift;
@@ -142,18 +164,39 @@ function paintFrame(
     px(ctx, headX, headY, 6, 6, pal.hair);
     px(ctx, headX, headY + 4, 6, 2, pal.hairShade);
     px(ctx, headX + 1, headY + 6, 4, 1, pal.skin); // neck
+    if (style.hairStyle === 'long') {
+      // Hair falls over the neck and shoulders.
+      px(ctx, headX, headY + 6, 6, 2, pal.hair);
+      px(ctx, headX, headY + 8, 6, 1, pal.hairShade);
+    }
   } else {
     px(ctx, headX, headY + 2, 6, 4, pal.skin);
     px(ctx, headX + 1, headY + 6, 4, 1, pal.skinShade); // chin shade
-    // Hair cap with a fringe.
+    // Hair cap.
     px(ctx, headX, headY, 6, 2, pal.hair);
     px(ctx, headX, headY + 2, 1, 1, pal.hair);
     px(ctx, headX + 5, headY + 2, 1, 1, pal.hair);
     if (spec.profile === 1) px(ctx, headX, headY + 2, 2, 3, pal.hair);
     if (spec.profile === -1) px(ctx, headX + 4, headY + 2, 2, 3, pal.hair);
+    if (style.hairStyle === 'fringe') {
+      // Straight fringe across the brow, eyes stay visible one row below.
+      px(ctx, headX, headY + 2, 6, 1, pal.hair);
+    }
+    if (style.hairStyle === 'long') {
+      // Side falls framing the face down to the shoulders.
+      px(ctx, headX - 1, headY + 1, 1, 6, pal.hair);
+      px(ctx, headX + 6, headY + 1, 1, 6, pal.hair);
+    }
     for (const [ex, ey] of spec.eyes) {
       px(ctx, ox + ex + spec.headShift, oy + ey + bob, 1, 1, '#2b2420');
     }
+  }
+  if (style.hairStyle === 'tied') {
+    // Topknot visible from every facing. One row only: headY - 1 is the
+    // highest row that stays inside the frame at every bob offset.
+    px(ctx, headX + 1, headY - 1, 1, 1, pal.hairShade);
+    px(ctx, headX + 2, headY - 1, 2, 1, pal.hair);
+    px(ctx, headX + 4, headY - 1, 1, 1, pal.hairShade);
   }
 }
 
@@ -168,14 +211,15 @@ export interface PaintedSheet {
 export function paintCharacterSheet(
   pal: CharacterPalette,
   variant: CharacterVariant,
+  style: FrameStyle = DEFAULT_STYLE,
 ): PaintedSheet {
   const [canvas, ctx] = makeCanvas(FRAME_W * SHEET_COLS, FRAME_H * DIRECTION_ROWS.length);
   DIRECTION_ROWS.forEach((dir, row) => {
     const oy = row * FRAME_H;
-    paintFrame(ctx, 0, oy, dir, 'idle', 0, pal, variant);
-    paintFrame(ctx, FRAME_W, oy, dir, 'idle', 1, pal, variant);
+    paintFrame(ctx, 0, oy, dir, 'idle', 0, pal, variant, style);
+    paintFrame(ctx, FRAME_W, oy, dir, 'idle', 1, pal, variant, style);
     for (let f = 0; f < 4; f++) {
-      paintFrame(ctx, FRAME_W * (2 + f), oy, dir, 'walk', f, pal, variant);
+      paintFrame(ctx, FRAME_W * (2 + f), oy, dir, 'walk', f, pal, variant, style);
     }
   });
   return {

@@ -1,53 +1,54 @@
 /**
- * Pokentara API service — Phase 1 shell.
+ * Pokentara API service entry point.
  *
- * Deliberately minimal: a health endpoint and nothing else. Business
- * endpoints (auth, economy, referrals, …) arrive in their own approved
- * phases; adding speculative routes now is prohibited by development policy.
+ * Phase 2: the trusted authentication and session gateway (see server.ts).
+ * Without the Supabase environment group the service still starts, serves
+ * /health and answers every account endpoint with 503 auth-not-configured,
+ * so Phase 1 behavior and health checks keep working unchanged.
  */
-import { createServer } from 'node:http';
-import { z } from 'zod';
-import { gameBrand, gameConfig } from '@pokentara/config';
-import { createLogger, validateEnv } from '@pokentara/observability';
+import { createLogger } from '@pokentara/observability';
+import { loadEnv } from './env';
+import { createSupabaseGateway } from './gateway';
+import { buildServer } from './server';
 
-const env = validateEnv(
-  z.object({
-    API_PORT: z.coerce.number().int().min(1).max(65535).default(4001),
-    LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
-  }),
-  process.env,
-);
+const env = loadEnv(process.env);
+const logger = createLogger({ service: 'api', level: env.logLevel });
 
-const logger = createLogger({ service: 'api', level: env.LOG_LEVEL });
-const startedAt = Date.now();
+if (env.authMode === 'fake') {
+  // The fake gateway lives in src/testing and is not part of this bundle;
+  // the real service must never serve fake sessions.
+  logger.error('POKENTARA_AUTH_MODE=fake is only valid for the development harness', {
+    hint: 'run pnpm --filter @pokentara/service-api dev:fake instead',
+  });
+  process.exit(1);
+}
+if (env.authModeDefaulted) {
+  logger.info('POKENTARA_AUTH_MODE not set; defaulting to "disabled" (development only)', {
+    hint: 'account endpoints answer 503 until a mode is set',
+  });
+}
 
-const server = createServer((req, res) => {
-  if (req.method === 'GET' && req.url === '/health') {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(
-      JSON.stringify({
-        status: 'ok',
-        service: 'api',
-        game: gameBrand.name,
-        phase: gameConfig.build.phase,
-        version: gameConfig.build.version,
-        uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
-        timestamp: new Date().toISOString(),
-      }),
-    );
-    return;
-  }
-  res.writeHead(404, { 'content-type': 'application/json' });
-  res.end(JSON.stringify({ error: 'not_found', message: 'Unknown route.' }));
-});
+const gateway =
+  env.authMode === 'hosted' && env.account ? createSupabaseGateway(env.account, logger) : null;
+const app = await buildServer({ env, gateway, logger });
 
-server.listen(env.API_PORT, () => {
-  logger.info('api service listening', { port: env.API_PORT });
-});
+try {
+  await app.listen({ port: env.port, host: '0.0.0.0' });
+  logger.info('api service listening', {
+    port: env.port,
+    authMode: env.authMode,
+    accountsConfigured: env.account !== null,
+  });
+} catch (error) {
+  logger.error('api service failed to start', {
+    message: error instanceof Error ? error.message : 'unknown',
+  });
+  process.exit(1);
+}
 
 function shutdown(signal: string) {
   logger.info('shutting down', { signal });
-  server.close(() => process.exit(0));
+  void app.close().then(() => process.exit(0));
   // Force-exit if a connection refuses to drain.
   setTimeout(() => process.exit(1), 5000).unref();
 }

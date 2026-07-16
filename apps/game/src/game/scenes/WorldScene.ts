@@ -407,6 +407,9 @@ export class WorldScene extends Phaser.Scene {
       }),
       getTargetId: () => worldStore.get().targetId,
       setPlayerPosition: (x: number, y: number) => this.teleportPlayer(x, y),
+      /** Direct input injection for deterministic movement-lock tests. */
+      setMovementInput: (partial: Partial<ReturnType<typeof inputStore.get>>) =>
+        inputStore.set(partial),
       getSettings: () => ({ ...settingsStore.get() }),
       getZoom: () => this.cameras.main.zoom,
       getMapId: () => worldStore.get().mapId,

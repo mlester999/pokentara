@@ -14,10 +14,17 @@
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:push": "node scripts/db-push.mjs",
+    "db:test:hosted": "node scripts/db-test-hosted.mjs",
+    "phase2:doctor": "node scripts/phase2-doctor.mjs",
+    "phase2:verify-signing-key": "node scripts/verify-signing-key.mjs",
+    "verify:prod-bundles": "node scripts/check-prod-bundles.mjs",
+    "dev:api-fake": "pnpm --filter @pokentara/service-api dev:fake"
   },
   "devDependencies": {
     "prettier": "^3.5.0",
+    "supabase": "^2.30.4",
     "turbo": "^2.5.0"
   }
 }

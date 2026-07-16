@@ -19,6 +19,24 @@ import {
   overlayReducer,
   type GameSettings,
 } from '@pokentara/game-core';
+import { defaultAppearance, type CharacterAppearance } from '@pokentara/account-core';
+
+/**
+ * The player's public identity for rendering: name, validated appearance
+ * and session mode. This is the ONLY account data allowed across the
+ * bridge — no tokens, emails, ids or session objects exist in Phaser state
+ * (enforced by the parsePublicPlayer boundary in account/entry.ts).
+ */
+export const playerStore = createStore({
+  name: 'Wanderer',
+  /**
+   * `local`  — explicit disabled auth mode (Phase 1 local development).
+   * `test`   — fake development harness session (never production).
+   * `online` — real hosted authenticated session.
+   */
+  mode: 'local' as 'local' | 'test' | 'online',
+  appearance: { ...defaultAppearance } as CharacterAppearance,
+});
 
 /** Raw input state written by the keyboard module and the virtual joystick. */
 export const inputStore = createStore({

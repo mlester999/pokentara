@@ -10,23 +10,25 @@ import { shouldShowTouchControls } from '@pokentara/game-core';
 import {
   deviceHasTouch,
   dispatchOverlay,
+  playerStore,
   settingsStore,
   uiStore,
   worldStore,
 } from '../game/bridge';
-import { paintPortraitDataUrl, playerPalette } from '@pokentara/world-art';
+import { paintAppearancePortraitDataUrl } from '@pokentara/world-art';
 import { ActionButton } from './ActionButton';
 import { VirtualJoystick } from './VirtualJoystick';
 import { useStoreState } from './hooks';
-
-/** Local guest identity until accounts arrive in Phase 2. */
-const LOCAL_PLAYER_NAME = 'Wanderer';
 
 export function HudRoot() {
   const world = useStoreState(worldStore);
   const settings = useStoreState(settingsStore);
   const ui = useStoreState(uiStore);
-  const portrait = useMemo(() => paintPortraitDataUrl(playerPalette, 'traveler'), []);
+  const player = useStoreState(playerStore);
+  const portrait = useMemo(
+    () => paintAppearancePortraitDataUrl(player.appearance),
+    [player.appearance],
+  );
   const touchControls = shouldShowTouchControls(settings.touchControls, deviceHasTouch());
 
   return (
@@ -39,14 +41,18 @@ export function HudRoot() {
             <div className="player-card pk-panel" data-testid="player-card">
               <img className="player-card__portrait" src={portrait} alt="" aria-hidden />
               <div className="player-card__meta">
-                <span className="player-card__name">{LOCAL_PLAYER_NAME}</span>
+                <span className="player-card__name">{player.name}</span>
                 <span className="player-card__badge">
                   Phase {gameConfig.build.phase} · {gameConfig.build.label} v
                   {gameConfig.build.version}
                 </span>
                 <span className="player-card__session" data-testid="session-indicator">
                   <span className="player-card__dot" aria-hidden />
-                  Local session
+                  {player.mode === 'online'
+                    ? 'Signed in'
+                    : player.mode === 'test'
+                      ? 'Test mode · fake accounts'
+                      : 'Local dev session'}
                 </span>
               </div>
             </div>

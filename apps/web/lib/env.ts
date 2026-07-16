@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { resolveClientAuthMode, type ClientAuthResolution } from '@pokentara/account-core';
 
 /**
  * Validated public environment for the website.
@@ -45,6 +46,8 @@ function solanaNetwork(raw: string | undefined): SolanaNetwork {
 }
 
 export interface WebEnv {
+  /** Pokentara API origin; account features render only when configured. */
+  apiUrl: string | undefined;
   gameUrl: string | undefined;
   howToPlayUrl: string | undefined;
   docsUrl: string | undefined;
@@ -63,6 +66,7 @@ export interface WebEnv {
 }
 
 export const webEnv: WebEnv = {
+  apiUrl: optionalUrl('NEXT_PUBLIC_API_URL', process.env.NEXT_PUBLIC_API_URL),
   gameUrl: optionalUrl('NEXT_PUBLIC_GAME_URL', process.env.NEXT_PUBLIC_GAME_URL),
   howToPlayUrl: optionalUrl('NEXT_PUBLIC_HOW_TO_PLAY_URL', process.env.NEXT_PUBLIC_HOW_TO_PLAY_URL),
   docsUrl: optionalUrl('NEXT_PUBLIC_DOCS_URL', process.env.NEXT_PUBLIC_DOCS_URL),
@@ -82,3 +86,16 @@ export const webEnv: WebEnv = {
   walletConnectEnabled: flag(process.env.NEXT_PUBLIC_WALLET_CONNECT_ENABLED, true),
   reownProjectId: process.env.NEXT_PUBLIC_REOWN_PROJECT_ID || undefined,
 };
+
+/**
+ * Explicit authentication mode (NEXT_PUBLIC_POKENTARA_AUTH_MODE) — never
+ * inferred from NEXT_PUBLIC_API_URL. In a production bundle anything but a
+ * fully configured `hosted` mode resolves to `misconfigured`: the landing
+ * page still renders, but every account surface fails closed with a clear
+ * configuration-error state instead of pretending accounts don't exist.
+ */
+export const webAuthMode: ClientAuthResolution = resolveClientAuthMode({
+  rawMode: process.env.NEXT_PUBLIC_POKENTARA_AUTH_MODE,
+  apiUrl: webEnv.apiUrl,
+  production: process.env.NODE_ENV === 'production',
+});

@@ -22,6 +22,9 @@ blob-report/
 .env.*
 !.env.example
 
+# Local signing-key material (scripts/generate-jwt-signing-key.mjs output)
+.secrets/
+
 # OS / editor noise
 .DS_Store
 Thumbs.db

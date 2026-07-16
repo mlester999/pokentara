@@ -26,7 +26,8 @@ test.describe('game foundation (desktop 1920×1080)', () => {
     await expect(page.getByTestId('player-card')).toBeVisible();
     await expect(page.getByTestId('player-card')).toContainText('Wanderer');
     await expect(page.getByTestId('area-badge')).toHaveText('Dawnroot Crossing');
-    await expect(page.getByTestId('session-indicator')).toContainText('Local session');
+    // The disabled auth mode is clearly identified as local development.
+    await expect(page.getByTestId('session-indicator')).toContainText('Local dev session');
     await expect(page.getByTestId('menu-button')).toBeVisible();
     await expect(page.getByTestId('menu-button')).toHaveAttribute('aria-label', 'Game menu');
 

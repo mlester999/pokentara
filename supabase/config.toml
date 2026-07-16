@@ -1,0 +1,21 @@
+# Supabase CLI configuration for the Pokentara hosted project.
+#
+# Local development does not require Docker: migrations are version-controlled
+# SQL under supabase/migrations and are pushed to the linked hosted project
+# with `pnpm db:push` — which refuses to run unless
+# SUPABASE_REMOTE_WRITES_APPROVED=true (the owner's remote-write safety gate).
+project_id = "pokentara"
+
+[db]
+major_version = 15
+
+[auth]
+# Pokentara does NOT use Supabase Auth. Identity is established by the API
+# service (services/api) after cryptographic Solana wallet-signature
+# verification; RLS runs on server-minted JWTs (sub = player_accounts.id).
+# Recorded here for documentation only — email/password signup stays off.
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false

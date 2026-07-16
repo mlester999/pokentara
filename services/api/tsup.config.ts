@@ -6,5 +6,5 @@ export default defineConfig({
   target: 'node22',
   clean: true,
   // Workspace packages ship TypeScript source, so bundle them into dist.
-  noExternal: ['@pokentara/config', '@pokentara/observability'],
+  noExternal: ['@pokentara/config', '@pokentara/observability', '@pokentara/account-core'],
 });

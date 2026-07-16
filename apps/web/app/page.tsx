@@ -3,6 +3,7 @@ import { HeroActions } from '../components/HeroActions';
 import { HeroScene } from '../components/HeroScene';
 import { HeroStatus } from '../components/HeroStatus';
 import { KensMintRow } from '../components/KensMintRow';
+import { ReferralCapture } from '../components/ReferralCapture';
 import { SiteNav } from '../components/SiteNav';
 import { Wordmark } from '../components/Wordmark';
 import { siteConfig } from '../lib/site-config';
@@ -16,6 +17,7 @@ import { siteConfig } from '../lib/site-config';
 export default function HomePage() {
   return (
     <div className="hero" data-testid="hero">
+      <ReferralCapture />
       <HeroScene />
       <div className="hero__scrim" aria-hidden />
 

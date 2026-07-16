@@ -9,16 +9,41 @@
       "port": 5173
     },
     {
+      "name": "game-fake",
+      "cwd": "apps/game",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@pokentara/game", "dev:fake"],
+      "port": 5173
+    },
+    {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@pokentara/web", "dev"],
-      "port": 3000
+      "runtimeArgs": ["--filter", "@pokentara/web", "exec", "next", "dev", "--port", "3005"],
+      "port": 3005
     },
     {
       "name": "admin",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@pokentara/admin", "dev"],
       "port": 3001
+    },
+    {
+      "name": "api-fake",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@pokentara/service-api",
+        "exec",
+        "tsx",
+        "src/testing/fake-server.ts"
+      ],
+      "env": {
+        "POKENTARA_AUTH_MODE": "fake",
+        "API_PORT": "4101",
+        "WEB_ORIGIN": "http://localhost:3005",
+        "GAME_ORIGIN": "http://localhost:5173"
+      },
+      "port": 4101
     }
   ]
 }

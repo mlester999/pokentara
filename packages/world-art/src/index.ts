@@ -23,7 +23,22 @@ export {
   paintCharacterSheet,
   paintPortraitDataUrl,
   type CharacterVariant,
+  type HairStyleId,
+  type FrameStyle,
+  type PaintedSheet,
 } from './character';
+export {
+  APPEARANCE_SKIN_TONES,
+  APPEARANCE_HAIR_COLORS,
+  APPEARANCE_OUTFITS,
+  APPEARANCE_ACCENTS,
+  APPEARANCE_HAIR_STYLES,
+  APPEARANCE_BODY_VARIANTS,
+  appearancePalette,
+  paintAppearanceSheet,
+  paintAppearancePortraitDataUrl,
+  type AppearanceInput,
+} from './appearance';
 export { paintGround } from './ground';
 export {
   paintBarrel,

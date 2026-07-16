@@ -4,9 +4,9 @@
  */
 export const gameConfig = {
   build: {
-    phase: 1,
-    label: 'Foundation',
-    version: '0.1.0',
+    phase: 2,
+    label: 'Accounts',
+    version: '0.2.0',
     /** Public development-stage label shown on the website and HUD. */
     stage: 'Pre-Alpha',
   },

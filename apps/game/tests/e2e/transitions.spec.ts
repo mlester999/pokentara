@@ -55,27 +55,173 @@ test('held/repeated E triggers exactly one transition and movement stays locked'
   await waitForReady(page);
   await approachLodgeDoor(page);
 
+  // Frame-anchored invariant watcher, INSTALLED (awaited) before the
+  // transition starts so neither CDP round-trip latency nor suite load can
+  // miss the window (the old wall-clock sampling flaked once the ~600 ms
+  // fade finished early; an un-awaited installation raced the first E
+  // press the same way). Every frame while the transition phase is not
+  // idle, the player must not move (positions may only change at the map
+  // switch, when the scene re-spawns the player) and must never report
+  // `moving`. The watcher also injects `right: true` directly into the
+  // input store on its first armed frame, so the scene-level movement lock
+  // is exercised even if the keyboard events below arrive late.
+  await page.evaluate(() => {
+    (window as unknown as { __pokentaraInvariant: unknown }).__pokentaraInvariant = new Promise<{
+      timedOut: boolean;
+      armed: boolean;
+      frames: number;
+      mapSwitches: number;
+      readErrors: number;
+      phasesSeen: string[];
+      violations: Array<Record<string, unknown>>;
+    }>((resolve) => {
+      type Hook = {
+        getPlayer(): { x: number; y: number; moving: boolean };
+        getTransitionPhase(): string;
+        getMapId(): string;
+        setMovementInput(partial: Record<string, unknown>): void;
+      };
+      const hookOf = () => (window as unknown as { __pokentara: Hook }).__pokentara;
+      const started = performance.now();
+      const report = {
+        timedOut: false,
+        armed: false,
+        frames: 0,
+        mapSwitches: 0,
+        readErrors: 0,
+        phasesSeen: [] as string[],
+        violations: [] as Array<Record<string, unknown>>,
+      };
+      let baseline: { x: number; y: number } | null = null;
+      let baseMap = '';
+      let injected = false;
+
+      const finish = (timedOut: boolean) => {
+        report.timedOut = timedOut;
+        try {
+          if (injected) hookOf().setMovementInput({ right: false });
+        } catch {
+          /* scene torn down — nothing to clear */
+        }
+        resolve(report);
+      };
+
+      const tick = () => {
+        if (performance.now() - started > 8000) return finish(true);
+        let phase = '';
+        let player: { x: number; y: number; moving: boolean } | null = null;
+        let mapId = '';
+        try {
+          const hook = hookOf();
+          phase = hook.getTransitionPhase();
+          mapId = hook.getMapId();
+          player = hook.getPlayer();
+        } catch {
+          // Mid scene-restart reads may fail; count them as diagnostics.
+          report.readErrors += 1;
+          requestAnimationFrame(tick);
+          return;
+        }
+
+        if (!report.armed) {
+          if (phase !== 'idle') {
+            report.armed = true;
+            baseline = { x: player.x, y: player.y };
+            baseMap = mapId;
+            report.phasesSeen.push(phase);
+            hookOf().setMovementInput({ right: true });
+            injected = true;
+          }
+        } else {
+          report.frames += 1;
+          if (report.phasesSeen[report.phasesSeen.length - 1] !== phase) {
+            report.phasesSeen.push(phase);
+          }
+          if (phase === 'idle') return finish(false);
+          if (mapId !== baseMap) {
+            report.mapSwitches += 1;
+            baseMap = mapId;
+            baseline = { x: player.x, y: player.y };
+          } else if (
+            baseline &&
+            (Math.abs(player.x - baseline.x) > 0.5 || Math.abs(player.y - baseline.y) > 0.5)
+          ) {
+            report.violations.push({
+              kind: 'moved-while-locked',
+              atMs: Math.round(performance.now() - started),
+              phase,
+              mapId,
+              from: baseline,
+              to: { x: player.x, y: player.y },
+            });
+          }
+          if (player.moving) {
+            report.violations.push({
+              kind: 'moving-flag-while-locked',
+              atMs: Math.round(performance.now() - started),
+              phase,
+              mapId,
+            });
+          }
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  });
+
+  // Real input path on top of the injected input: start the transition,
+  // spam E and hold a movement key. None of it may act.
   await page.keyboard.press('KeyE');
-  // Spam E and hold a movement key mid-transition: all of it must be inert.
   for (let i = 0; i < 5; i++) {
     await page.keyboard.press('KeyE');
-    await page.waitForTimeout(40);
   }
   await page.keyboard.down('KeyD');
-  await page.waitForTimeout(150);
-  const during = await getPlayer(page);
-  await page.waitForTimeout(150);
-  const later = await getPlayer(page);
+  const report = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __pokentaraInvariant: Promise<{
+            timedOut: boolean;
+            armed: boolean;
+            frames: number;
+            mapSwitches: number;
+            readErrors: number;
+            phasesSeen: string[];
+            violations: Array<Record<string, unknown>>;
+          }>;
+        }
+      ).__pokentaraInvariant,
+  );
   await page.keyboard.up('KeyD');
-  expect(later.x).toBe(during.x);
-  expect(later.y).toBe(during.y);
+
+  const diagnostics = JSON.stringify(report);
+  expect(report.timedOut, diagnostics).toBe(false);
+  expect(report.armed, diagnostics).toBe(true);
+  expect(report.frames, diagnostics).toBeGreaterThan(3);
+  expect(report.violations, diagnostics).toEqual([]);
+  expect(report.mapSwitches, diagnostics).toBe(1);
 
   await waitForMap(page, 'dawnroot-lodge');
-  // Still exactly one transition deep: we are in the lodge at its entry
-  // spawn, not bounced back outside by a duplicate exit.
-  await page.waitForTimeout(500);
+  // Exactly one transition deep: in the lodge, arrived from the crossing,
+  // and still there after the re-entry cooldown has elapsed on the GAME
+  // clock (state-based; no test-side sleep can drift against it).
   const world = await getWorldState(page);
   expect(world.mapId).toBe('dawnroot-lodge');
+  expect(world.previousMapId).toBe('dawnroot-crossing');
+  const t0 = await page.evaluate(() =>
+    (window as unknown as { __pokentara: { getWorldTime(): number } }).__pokentara.getWorldTime(),
+  );
+  await page.waitForFunction(
+    (start) =>
+      (
+        window as unknown as { __pokentara: { getWorldTime(): number } }
+      ).__pokentara.getWorldTime() >
+      start + 500,
+    t0,
+    { timeout: 10_000 },
+  );
+  expect((await getWorldState(page)).mapId).toBe('dawnroot-lodge');
 });
 
 test('interior: collision, NPC dialogue and bed inspection all work', async ({ page }) => {

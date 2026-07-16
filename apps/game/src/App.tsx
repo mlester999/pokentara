@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AccountGate } from './account/AccountGate';
 import { createPokentaraGame } from './game/createGame';
 import { initTransitions } from './game/transitions';
 import { initAudio } from './audio/audioManager';
@@ -8,7 +9,8 @@ import { HudRoot } from './ui/HudRoot';
 import { OverlayRoot } from './ui/OverlayRoot';
 import { TransitionOverlay } from './ui/TransitionOverlay';
 
-export default function App() {
+/** The Phase 1 world, mounted only once the account gate allows entry. */
+function GameWorld() {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,5 +37,13 @@ export default function App() {
       <OverlayRoot />
       <TransitionOverlay />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AccountGate>
+      <GameWorld />
+    </AccountGate>
   );
 }

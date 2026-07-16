@@ -5,6 +5,7 @@ import { buildSiteConfig } from '../../lib/site-config';
 const VALID_MINT = 'So11111111111111111111111111111111111111112';
 
 const baseEnv: WebEnv = {
+  apiUrl: undefined,
   gameUrl: undefined,
   howToPlayUrl: undefined,
   docsUrl: undefined,

@@ -5,12 +5,13 @@
  */
 import Phaser from 'phaser';
 import { gameConfig } from '@pokentara/config';
-import type { CharacterPalette, CharacterVariant } from '@pokentara/world-art';
+import type { CharacterPalette, CharacterVariant, PaintedSheet } from '@pokentara/world-art';
 import {
   DIRECTION_ROWS,
   FRAME_H,
   FRAME_W,
   keeperPalette,
+  paintAppearanceSheet,
   paintBarrel,
   paintBed,
   paintBuilding,
@@ -30,10 +31,10 @@ import {
   paintStool,
   paintTable,
   paintTree,
-  playerPalette,
   wardenPalette,
   worldMaps,
 } from '@pokentara/world-art';
+import { playerStore } from '../bridge';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -46,7 +47,9 @@ export class BootScene extends Phaser.Scene {
       this.textures.addCanvas(`ground-${map.id}`, paintGround(map));
     }
 
-    this.registerCharacter('player', playerPalette, 'traveler');
+    // The player's sheet is painted from their saved appearance (Phase 2);
+    // local mode uses the default appearance — the original Wanderer look.
+    this.registerSheet('player', paintAppearanceSheet(playerStore.get().appearance));
     this.registerCharacter('npc-warden', wardenPalette, 'warden');
     this.registerCharacter('npc-keeper', keeperPalette, 'keeper');
 
@@ -95,7 +98,10 @@ export class BootScene extends Phaser.Scene {
     palette: CharacterPalette,
     variant: CharacterVariant,
   ): void {
-    const sheet = paintCharacterSheet(palette, variant);
+    this.registerSheet(prefix, paintCharacterSheet(palette, variant));
+  }
+
+  private registerSheet(prefix: string, sheet: PaintedSheet): void {
     const texture = this.textures.addCanvas(`${prefix}-sheet`, sheet.canvas);
     if (!texture) throw new Error(`Failed to register texture ${prefix}-sheet`);
 

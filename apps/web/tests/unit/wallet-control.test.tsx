@@ -8,6 +8,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WalletBoundary } from '../../components/wallet/boundary';
 import { WalletBoundaryProvider } from '../../components/wallet/boundary';
 import { WalletControl } from '../../components/wallet/WalletControl';
+import { accountApi, accountsConfigured } from '../../lib/account-api';
+
+// Account API boundary: configured mode with an observable signOut. The
+// explicit-disconnect rule (disconnect also ends the Pokentara session) is
+// asserted against this mock — no real API is involved.
+vi.mock('../../lib/account-api', () => ({
+  accountsConfigured: vi.fn(() => true),
+  accountApi: { signOut: vi.fn(async () => ({ ok: true, data: { status: 'signed-out' } })) },
+}));
 
 const ADDRESS = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
@@ -89,13 +98,25 @@ describe('WalletControl', () => {
     await waitFor(() => expect(screen.getByTestId('wallet-copy').textContent).toContain('Copied'));
   });
 
-  it('popover: disconnect calls the boundary and closes the popover', () => {
+  it('popover: disconnect calls the boundary, ends the session, and closes the popover', () => {
     const boundary = makeBoundary({ status: 'connected', address: ADDRESS });
     renderWallet(boundary);
     fireEvent.click(screen.getByTestId('wallet-address'));
     fireEvent.click(screen.getByTestId('wallet-disconnect'));
     expect(boundary.disconnect).toHaveBeenCalledOnce();
+    // First-version rule: explicit disconnect revokes the Pokentara session.
+    expect(accountApi.signOut).toHaveBeenCalledOnce();
     expect(screen.queryByTestId('wallet-popover')).toBeNull();
+  });
+
+  it('popover: disconnect skips the session call when accounts are not configured', () => {
+    vi.mocked(accountsConfigured).mockReturnValueOnce(false);
+    const boundary = makeBoundary({ status: 'connected', address: ADDRESS });
+    renderWallet(boundary);
+    fireEvent.click(screen.getByTestId('wallet-address'));
+    fireEvent.click(screen.getByTestId('wallet-disconnect'));
+    expect(boundary.disconnect).toHaveBeenCalledOnce();
+    expect(accountApi.signOut).not.toHaveBeenCalled();
   });
 
   it('popover: Escape closes it and restores trigger focus', async () => {

@@ -12,6 +12,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@noble/curves": "^2.2.0",
+    "@pokentara/account-core": "workspace:*",
     "@pokentara/config": "workspace:*",
     "@pokentara/ui": "workspace:*",
     "@pokentara/world-art": "workspace:*",

@@ -69,24 +69,114 @@ Copy the `.env.example` in each app/service if you want to override defaults. Ev
 optional in Phase 1 and validated at startup; **no secrets exist anywhere in this phase.**
 Never put private keys, service keys or RPC credentials in `NEXT_PUBLIC_*` variables.
 
-| Workspace            | Variable                                                                                      | Purpose                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| apps/game            | `VITE_WEB_URL`                                                                                | Shows a real "Return to website" link in the Game Menu    |
-| apps/web             | `NEXT_PUBLIC_GAME_URL`                                                                        | Play Now destination                                      |
-| apps/web             | `NEXT_PUBLIC_HOW_TO_PLAY_URL` / `NEXT_PUBLIC_DOCS_URL` / `NEXT_PUBLIC_ROADMAP_URL`            | Optional overrides for the internal routes                |
-| apps/web             | `NEXT_PUBLIC_DISCORD_URL` / `NEXT_PUBLIC_X_URL`                                               | Social links (hidden when unset)                          |
-| apps/web             | `NEXT_PUBLIC_SPECTATE_ENABLED` + `NEXT_PUBLIC_SPECTATE_URL`                                   | Spectate button (hidden unless both set)                  |
-| apps/web             | `NEXT_PUBLIC_SHOW_PLAYER_STATS` + `NEXT_PUBLIC_PLAYER_STATS_URL`                              | Future real player statistics (off in Phase 1)            |
-| apps/web             | `NEXT_PUBLIC_SHOW_KENS_MINT` + `NEXT_PUBLIC_KENS_MINT_ADDRESS` + `NEXT_PUBLIC_SOLANA_NETWORK` | Public KENS mint row (validated, hidden unless plausible) |
-| apps/web             | `NEXT_PUBLIC_WALLET_CONNECT_ENABLED` + `NEXT_PUBLIC_REOWN_PROJECT_ID`                         | Wallet connect (hidden without both)                      |
-| services/api         | `API_PORT`, `LOG_LEVEL`                                                                       | Defaults 4001 / info                                      |
-| services/game-server | `GAME_SERVER_PORT`, `LOG_LEVEL`                                                               | Defaults 4002 / info                                      |
-| services/worker      | `LOG_LEVEL`, `WORKER_HEARTBEAT_MS`                                                            | Defaults info / 30000                                     |
+| Workspace            | Variable                                                                                          | Purpose                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| apps/game            | `VITE_WEB_URL`                                                                                    | Shows a real "Return to website" link in the Game Menu     |
+| apps/web             | `NEXT_PUBLIC_GAME_URL`                                                                            | Play Now destination                                       |
+| apps/web             | `NEXT_PUBLIC_HOW_TO_PLAY_URL` / `NEXT_PUBLIC_DOCS_URL` / `NEXT_PUBLIC_ROADMAP_URL`                | Optional overrides for the internal routes                 |
+| apps/web             | `NEXT_PUBLIC_DISCORD_URL` / `NEXT_PUBLIC_X_URL`                                                   | Social links (hidden when unset)                           |
+| apps/web             | `NEXT_PUBLIC_SPECTATE_ENABLED` + `NEXT_PUBLIC_SPECTATE_URL`                                       | Spectate button (hidden unless both set)                   |
+| apps/web             | `NEXT_PUBLIC_SHOW_PLAYER_STATS` + `NEXT_PUBLIC_PLAYER_STATS_URL`                                  | Future real player statistics (off in Phase 1)             |
+| apps/web             | `NEXT_PUBLIC_SHOW_KENS_MINT` + `NEXT_PUBLIC_KENS_MINT_ADDRESS` + `NEXT_PUBLIC_SOLANA_NETWORK`     | Public KENS mint row (validated, hidden unless plausible)  |
+| apps/web             | `NEXT_PUBLIC_WALLET_CONNECT_ENABLED` + `NEXT_PUBLIC_REOWN_PROJECT_ID`                             | Wallet connect (hidden without both)                       |
+| apps/web             | `NEXT_PUBLIC_POKENTARA_AUTH_MODE` + `NEXT_PUBLIC_API_URL`                                         | Explicit auth mode + API origin (see Authentication modes) |
+| apps/game            | `VITE_POKENTARA_AUTH_MODE` + `VITE_API_URL`                                                       | Explicit auth mode + API origin (see Authentication modes) |
+| services/api         | `API_PORT`, `LOG_LEVEL`                                                                           | Defaults 4001 / info                                       |
+| services/api         | `POKENTARA_AUTH_MODE`                                                                             | Explicit auth mode: hosted / fake / disabled               |
+| services/api         | `SUPABASE_URL` + `SUPABASE_ANON_KEY` + `SUPABASE_SERVICE_ROLE_KEY` + `WEB_ORIGIN` + `GAME_ORIGIN` | Phase 2 account group — required in hosted (and fake) mode |
+| services/api         | `CORS_ALLOWED_ORIGINS`, `AUTH_COOKIE_NAME/DOMAIN/SECURE/SAME_SITE`                                | Optional CORS/cookie overrides                             |
+| repo root            | `SUPABASE_REMOTE_WRITES_APPROVED`                                                                 | Remote-write safety gate for `pnpm db:push` (default off)  |
+| repo root            | `RUN_HOSTED_SUPABASE_TESTS`                                                                       | Hosted-test safety gate for `pnpm db:test:hosted` (off)    |
+| services/game-server | `GAME_SERVER_PORT`, `LOG_LEVEL`                                                                   | Defaults 4002 / info                                       |
+| services/worker      | `LOG_LEVEL`, `WORKER_HEARTBEAT_MS`                                                                | Defaults info / 30000                                      |
+
+The service-role key is server-only — it must never appear in `NEXT_PUBLIC_*`/`VITE_*`
+variables, browser bundles, logs or commits.
+
+## Authentication modes
+
+Every surface selects its authentication behavior through ONE explicit mode variable
+(`POKENTARA_AUTH_MODE` on the API, `NEXT_PUBLIC_POKENTARA_AUTH_MODE` on the web,
+`VITE_POKENTARA_AUTH_MODE` on the game). The mode is **never inferred** from whether an
+API URL happens to be set.
+
+| Mode       | What it is                                                       | Where it is allowed       |
+| ---------- | ---------------------------------------------------------------- | ------------------------- |
+| `hosted`   | Real accounts through services/api + hosted Supabase             | The only production mode  |
+| `fake`     | The in-memory development harness with documented fake accounts  | Development and test only |
+| `disabled` | The accepted Phase 1 local Wanderer mode (art/map/movement work) | Development only          |
+
+Fail-closed rules: production startup/builds reject `fake` and `disabled`; a production
+runtime without a mode fails at startup (API) or fails closed at runtime (clients show a
+configuration-error state — the game never falls back to Wanderer, and the public landing
+page stays fully usable). In development a missing mode defaults to `disabled` and is
+logged; setting Supabase values without an explicit mode fails API startup instead of
+guessing. In hosted/fake mode any API failure (outage, 5xx, even `503
+auth-not-configured`) is an error state, never an unauthenticated entry.
+
+Developer workflows:
+
+```bash
+pnpm --filter @pokentara/game dev         # local Wanderer mode (default, labeled)
+pnpm dev:api-fake                         # fake API harness on :4101 (labeled, dev-only)
+pnpm --filter @pokentara/game dev:fake    # game against the fake harness (Test mode label)
+pnpm phase2:doctor                        # read-only hosted-readiness report
+```
+
+The web app picks up its fake-mode values from a gitignored
+`apps/web/.env.development.local` (loaded by `next dev` only — never by `next build`);
+see `apps/web/.env.example`. The fake harness refuses to start with
+`NODE_ENV=production`, the real API entry refuses `POKENTARA_AUTH_MODE=fake`, and both
+client build pipelines reject fake/disabled production builds outright. After a
+production build, `pnpm verify:prod-bundles` scans every built artifact and fails if any
+fake-harness credential marker appears in it.
+
+## Accounts (Phase 2)
+
+One Pokentara account works across the website and the game, and **your Solana wallet is
+your account** — there is no email and no password anywhere. `services/api` is the trusted
+gateway: the client connects a wallet through Reown AppKit, requests a single-use
+server challenge (nonce + domain + network + expiry), the wallet signs that exact message
+(never a transaction), and the server verifies the ed25519 signature before issuing a
+session. The browser holds a single opaque HttpOnly `pk_session` cookie (never tokens in
+JavaScript, URLs or Phaser state), and both apps read the same `/auth/session` endpoint.
+First signature → account creation → human character onboarding (username + appearance) →
+Dawnroot Crossing; settings cover profile, wallet (verified primary wallet, sign out /
+sign out everywhere) and the referral link (`/?ref=CODE`, first-touch attribution, custom
+codes, 30-day cooldowns). Supabase provides Postgres + RLS only — Supabase email Auth is
+not used, and database access for a player runs under a short-lived server-minted ES256
+JWT whose subject is the internal account id — signed with a Pokentara-owned private key
+that is also imported into the project's Supabase JWT Signing Keys, where Supabase
+exposes only the public portion via JWKS and verifies with it.
+
+Owner setup for the hosted Supabase project (keys, ES256 signing-key generation, the
+Supabase JWT-signing-key import and activation, Reown project id, migration push) is
+documented step-by-step in [`docs/phase2-owner-setup.md`](docs/phase2-owner-setup.md).
+
+For local interface work without Supabase there is a clearly-labeled fake API harness that
+runs the real server against an in-memory gateway (also used by Playwright):
+
+```bash
+pnpm dev:api-fake
+```
 
 ## Database
 
-Phase 1 uses **no database**. There are deliberately no migrations yet — Supabase (hosted)
-arrives with authentication in Phase 2.
+Phase 2 introduces hosted Supabase (no Docker required). The schema lives in
+version-controlled SQL under `supabase/migrations/` — profiles, one human character per
+account, referral codes/history/attributions/events, account audit events, all behind Row
+Level Security plus database constraints, with every sensitive mutation flowing through
+`SECURITY DEFINER` functions keyed on `auth.uid()`.
+
+- `pnpm phase2:doctor` prints a read-only hosted-readiness report (PASS / WARNING /
+  BLOCKED); it never links, pushes, mutates or prints secrets.
+- `pnpm db:push` pushes migrations to the **linked** hosted project and refuses to run
+  unless `SUPABASE_REMOTE_WRITES_APPROVED=true` (the owner's remote-write gate).
+- `pnpm db:test:hosted` runs the pgTAP suite against the linked project and refuses unless
+  BOTH `RUN_HOSTED_SUPABASE_TESTS=true` and `SUPABASE_REMOTE_WRITES_APPROVED=true`.
+- `node scripts/db-test-local.mjs` runs the full behavioral suite against a throwaway local
+  PostgreSQL cluster (needs local PostgreSQL 15+ binaries, no Docker).
+- `supabase/tests/database/` holds the pgTAP suite for `supabase test db --linked`.
 
 ## Controls
 
@@ -224,9 +314,11 @@ never tunnel through thin colliders even on slow frames.
 
 ## Phase discipline
 
-Only Phase 1 is implemented. There is no auth, multiplayer, chat, creatures, battles,
-inventory, currency, trading, or admin functionality anywhere in this codebase — by design.
-The only blockchain-adjacent surface is the deliberately narrow landing-page wallet-connect
-foundation (connect / show address / disconnect) and the read-only KENS mint display; there
-is no wallet auth, no signing, no balances, no transactions and no token gating. See the
-roadmap in the project brief; each later system arrives in its own approved phase.
+Phases 1 (foundation) and 2 (wallet accounts, profiles, human character creation, secure
+sessions, referral foundation) are implemented. There is still no multiplayer, chat,
+creatures, battles, inventory, currency, trading, referral rewards, or admin functionality
+anywhere in this codebase — by design. The blockchain surface is deliberately narrow:
+wallet-signature authentication (a signed message proving ownership — never a transaction,
+transfer or approval) plus the read-only KENS mint display. The game never requests SOL,
+tokens, spending authority, seed phrases or private keys. See the roadmap in the project
+brief; each later system arrives in its own approved phase.
