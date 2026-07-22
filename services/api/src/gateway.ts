@@ -57,6 +57,8 @@ export interface AccountRecord {
   usernameChangedAt: string | null;
   appearance: CharacterAppearance | null;
   wallet: WalletInfo | null;
+  /** Stable public identifier shared with other players (never the UUID). */
+  publicId: string | null;
 }
 
 export type RpcResult =
@@ -265,7 +267,7 @@ export function createSupabaseGateway(env: AccountEnv, logger: Logger): DataGate
       const [accountRes, profileRes, characterRes, walletRes] = await Promise.all([
         client
           .from('player_accounts')
-          .select('onboarding_status, last_authenticated_at')
+          .select('onboarding_status, last_authenticated_at, public_id')
           .maybeSingle(),
         client.from('profiles').select('username, username_changed_at').maybeSingle(),
         client
@@ -283,6 +285,7 @@ export function createSupabaseGateway(env: AccountEnv, logger: Logger): DataGate
       if (accountRes.error || !accountRes.data) return null;
       const character = characterRes.data;
       return {
+        publicId: (accountRes.data.public_id as string | null) ?? null,
         onboardingStatus: accountRes.data.onboarding_status === 'complete' ? 'complete' : 'pending',
         username: profileRes.data?.username ?? null,
         usernameChangedAt: profileRes.data?.username_changed_at ?? null,

@@ -22,6 +22,8 @@ export const configuredSource: Record<string, string> = {
   SOLANA_NETWORK: 'devnet',
   WEB_ORIGIN,
   GAME_ORIGIN,
+  REALTIME_TICKET_SECRET: 'test-realtime-ticket-secret-0123456789abcdef',
+  GAME_SERVER_PUBLIC_URL: 'ws://localhost:4102/realtime',
 };
 
 /** A complete, valid hosted-production environment for fail-closed tests. */
@@ -29,6 +31,7 @@ export const hostedProductionSource: Record<string, string> = {
   ...configuredSource,
   POKENTARA_AUTH_MODE: 'hosted',
   NODE_ENV: 'production',
+  GAME_SERVER_PUBLIC_URL: 'wss://realtime.pokentara.example/realtime',
 };
 
 export interface TestApp {

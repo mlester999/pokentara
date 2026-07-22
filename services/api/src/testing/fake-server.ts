@@ -9,6 +9,8 @@
  *
  * Seeded state (all fake, deterministic, reset on restart):
  *  - fake wallet "onboarded" → fully onboarded (username Marky, code Q29SZ4S)
+ *  - fake wallet "buddy"     → fully onboarded (username Scout; second
+ *                              player for multi-client multiplayer tests)
  *  - fake wallet "fresh"     → account exists, no character yet
  *  - fake wallet "third"     → never registered (first-login path)
  *
@@ -41,6 +43,8 @@ const env = loadEnv({
   API_PORT: port,
   LOG_LEVEL: process.env.LOG_LEVEL ?? 'warn',
   POKENTARA_AUTH_MODE: 'fake',
+  // Overridable so Playwright can point tickets at its own game server.
+  GAME_SERVER_PUBLIC_URL: process.env.GAME_SERVER_PUBLIC_URL,
   SUPABASE_URL: 'https://fake.supabase.local',
   SUPABASE_ANON_KEY: 'fake-anon-key-local-harness-only',
   SUPABASE_SERVICE_ROLE_KEY: 'fake-service-key-local-harness-only',
@@ -69,6 +73,25 @@ const onboarded = fake.addAccount({
   },
 });
 fake.referralCodes.set('Q29SZ4S', onboarded.id);
+
+// Second fully onboarded player for multi-client multiplayer testing.
+const buddyAppearance: CharacterAppearance = {
+  ...testAppearance,
+  outfitPalette: 'outfit-rust',
+  hairStyle: 'tied',
+  hairColor: 'hair-copper',
+};
+fake.addAccount({
+  onboardingStatus: 'complete',
+  username: 'Scout',
+  appearance: buddyAppearance,
+  wallet: {
+    address: fakeWallet('buddy').address,
+    network: 'devnet',
+    verifiedAt: new Date().toISOString(),
+    lastAuthenticatedAt: new Date().toISOString(),
+  },
+});
 
 // Signed in before, never onboarded.
 fake.addAccount({

@@ -38,6 +38,8 @@ import {
   validateUsername,
 } from '@pokentara/account-core';
 import type { Logger } from '@pokentara/observability';
+import { PROTOCOL_VERSION } from '@pokentara/realtime-protocol';
+import { mintRealtimeTicket } from '@pokentara/realtime-protocol/ticket';
 import type { ApiEnv } from './env';
 import type { DataGateway } from './gateway';
 import {
@@ -483,6 +485,54 @@ export async function buildServer({
       return reply.send({ status: 'referral-changed', referralCode: data.referralCode });
     },
   );
+
+  // ----- realtime connection tickets (Phase 3 multiplayer) -------------------
+  // Short-lived, single-use, HMAC-signed tickets for the game server. Only
+  // authenticated accounts with a verified wallet and completed onboarding
+  // may connect to the realtime world. The ticket itself is never logged
+  // and never placed in a URL — the client sends it in the first
+  // authenticated WebSocket protocol message.
+  app.post('/realtime/ticket', { config: { rateLimit: AUTH_RATE } }, async (request, reply) => {
+    const session = await requireSession(request, reply);
+    if (!session) return;
+
+    const record = await gateway.getAccount(session.accountId);
+    if (!record) return fail(reply, 502, 'service-unavailable');
+    if (!record.wallet || !record.wallet.verifiedAt) {
+      return fail(reply, 403, 'wallet-unverified');
+    }
+    if (record.onboardingStatus !== 'complete' || !record.username || !record.appearance) {
+      return fail(reply, 403, 'onboarding-incomplete');
+    }
+    if (!record.publicId) {
+      // The Phase 3 migration backfills public ids; a missing one means the
+      // hosted schema is behind — fail closed rather than invent identity.
+      logger.warn('realtime ticket refused', { reason: 'missing-public-id' });
+      return fail(reply, 503, 'realtime-unavailable');
+    }
+
+    const realtime = account.realtime;
+    const minted = mintRealtimeTicket(
+      {
+        accountId: session.accountId,
+        publicId: record.publicId,
+        username: record.username,
+        appearance: record.appearance,
+        env: env.authMode === 'hosted' ? 'hosted' : 'fake',
+        ttlSeconds: realtime.ticketTtlSeconds,
+      },
+      realtime.ticketSecret,
+    );
+    logger.info('realtime ticket issued', {
+      wallet: truncateAddress(record.wallet.address),
+    });
+    return reply.send({
+      ticket: minted.ticket,
+      expiresAt: new Date(minted.expiresAtMs).toISOString(),
+      gameServerUrl: realtime.gameServerUrl,
+      protocolVersion: PROTOCOL_VERSION,
+    });
+  });
 
   // ----- referral landing capture -------------------------------------------
   app.post('/referral/capture', { config: { rateLimit: READ_RATE } }, async (request, reply) => {

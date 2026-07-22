@@ -5,5 +5,12 @@ export default defineConfig({
   format: ['esm'],
   target: 'node22',
   clean: true,
-  noExternal: ['@pokentara/config', '@pokentara/observability'],
+  noExternal: [
+    '@pokentara/config',
+    '@pokentara/game-core',
+    '@pokentara/observability',
+    '@pokentara/realtime-protocol',
+    '@pokentara/world-art',
+    '@pokentara/account-core',
+  ],
 });

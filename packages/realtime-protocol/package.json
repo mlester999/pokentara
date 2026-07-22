@@ -1,0 +1,28 @@
+{
+  "name": "@pokentara/realtime-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ticket": "./src/ticket.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pokentara/account-core": "workspace:*",
+    "@pokentara/game-core": "workspace:*",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@pokentara/eslint-config": "workspace:*",
+    "@pokentara/typescript-config": "workspace:*",
+    "@types/node": "^22.13.0",
+    "eslint": "^9.20.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}

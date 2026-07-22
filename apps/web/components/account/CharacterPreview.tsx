@@ -11,12 +11,16 @@ import type { CharacterAppearance } from '@pokentara/account-core';
 import { DIRECTION_ROWS, FRAME_H, FRAME_W, paintAppearanceSheet } from '@pokentara/world-art';
 
 const SCALE = 7;
-/** Facing order for the turn buttons (a full clockwise turn). */
-const TURN_ORDER = ['s', 'se', 'e', 'ne', 'n', 'nw', 'w', 'sw'] as const;
+/** Forward-turn facing order: N → NE → E → SE → S → SW → W → NW → N. */
+const TURN_ORDER = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
+/** Start facing south (index into TURN_ORDER), the classic creator pose. */
+const INITIAL_FACING_INDEX = TURN_ORDER.indexOf('s');
 
 export function CharacterPreview({ appearance }: { appearance: CharacterAppearance }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [facingIndex, setFacingIndex] = useState(0);
+  // Facing is component state, independent of the appearance prop, so
+  // appearance changes never reset the selected direction.
+  const [facingIndex, setFacingIndex] = useState(INITIAL_FACING_INDEX);
   const facing = TURN_ORDER[facingIndex % TURN_ORDER.length] ?? 's';
 
   useEffect(() => {

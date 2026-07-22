@@ -131,6 +131,25 @@ export function SettingsPanel() {
 
         <div className="settings__row">
           <div className="settings__meta">
+            <span className="settings__label" id="setting-player-names">
+              Player names
+            </span>
+            <span className="settings__hint">Show other players&apos; names above them.</span>
+          </div>
+          <button
+            role="switch"
+            aria-checked={settings.showPlayerNames}
+            aria-labelledby="setting-player-names"
+            className={`toggle ${settings.showPlayerNames ? 'toggle--on' : ''}`}
+            onClick={() => settingsStore.set({ showPlayerNames: !settings.showPlayerNames })}
+            data-testid="setting-player-names"
+          >
+            <span className="toggle__thumb" aria-hidden />
+          </button>
+        </div>
+
+        <div className="settings__row">
+          <div className="settings__meta">
             <span className="settings__label" id="setting-touch-controls">
               Touch controls
             </span>

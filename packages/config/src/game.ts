@@ -4,9 +4,9 @@
  */
 export const gameConfig = {
   build: {
-    phase: 2,
-    label: 'Accounts',
-    version: '0.2.0',
+    phase: 3,
+    label: 'Multiplayer',
+    version: '0.3.0',
     /** Public development-stage label shown on the website and HUD. */
     stage: 'Pre-Alpha',
   },

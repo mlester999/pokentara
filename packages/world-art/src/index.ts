@@ -21,12 +21,21 @@ export {
   SHEET_COLS,
   DIRECTION_ROWS,
   paintCharacterSheet,
+  paintHumanFrame,
   paintPortraitDataUrl,
   type CharacterVariant,
   type HairStyleId,
   type FrameStyle,
   type PaintedSheet,
 } from './character';
+export {
+  getHumanPose,
+  type ArmPose,
+  type BodyFacing,
+  type HumanLayer,
+  type HumanPose,
+  type LegPose,
+} from './pose';
 export {
   APPEARANCE_SKIN_TONES,
   APPEARANCE_HAIR_COLORS,

@@ -100,6 +100,55 @@ export function requestTransition(transitionId: string): boolean {
 }
 
 /**
+ * Server-authorized map transition (Phase 3 multiplayer): the game server
+ * has already validated the door and moved the authoritative position; the
+ * client's only job is the polished fade into the destination. Runs the
+ * exact same phase machine as local transitions, so duplicate requests and
+ * re-entry cooldowns behave identically online and offline.
+ */
+export function applyServerTransition(
+  mapId: string,
+  spawn: { x: number; y: number; facing: string },
+  transitionId: string | null,
+): boolean {
+  if (!game) return false;
+  if (!getMapById(mapId)) return false;
+  if (
+    !dispatch({
+      type: 'REQUEST',
+      id: `server:${transitionId ?? 'resync'}`,
+      nowMs: performance.now(),
+      cooldownMs: 0,
+    })
+  ) {
+    return false;
+  }
+
+  resetMovementInput();
+  uiStore.set({ transitionActive: true });
+  const fadeOut = fadeDuration('out');
+  transitionStore.set({ phase: 'fading-out', fadeMs: fadeOut, showLoading: false });
+  playEffect('door');
+
+  schedule(() => {
+    if (!dispatch({ type: 'FADE_OUT_DONE' })) return;
+    transitionStore.set({ phase: 'loading' });
+    schedule(() => {
+      if (machine.phase === 'loading') transitionStore.set({ showLoading: true });
+    }, gameConfig.transition.loadingIndicatorDelayMs);
+    const scene = game?.scene.getScene('world');
+    if (scene) {
+      scene.scene.restart({ mapId, spawnOverride: spawn });
+    } else {
+      dispatch({ type: 'RESET' });
+      transitionStore.set({ phase: 'idle', showLoading: false });
+      uiStore.set({ transitionActive: false });
+    }
+  }, fadeOut);
+  return true;
+}
+
+/**
  * Called by the world scene once its map is fully built. A no-op outside a
  * transition (e.g. the initial boot load).
  */

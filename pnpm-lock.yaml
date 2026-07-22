@@ -69,6 +69,9 @@ importers:
       '@pokentara/game-core':
         specifier: workspace:*
         version: link:../../packages/game-core
+      '@pokentara/realtime-protocol':
+        specifier: workspace:*
+        version: link:../../packages/realtime-protocol
       '@pokentara/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -88,6 +91,9 @@ importers:
         specifier: ^3.24.0
         version: 3.25.76
     devDependencies:
+      '@noble/curves':
+        specifier: ^2.2.0
+        version: 2.2.0
       '@playwright/test':
         specifier: ^1.52.0
         version: 1.61.1
@@ -285,6 +291,37 @@ importers:
         specifier: ^3.0.0
         version: 3.2.7(@types/node@22.20.1)(jsdom@29.1.1(@noble/hashes@2.2.0))(tsx@4.23.1)
 
+  packages/realtime-protocol:
+    dependencies:
+      '@pokentara/account-core':
+        specifier: workspace:*
+        version: link:../account-core
+      '@pokentara/game-core':
+        specifier: workspace:*
+        version: link:../game-core
+      zod:
+        specifier: ^3.24.0
+        version: 3.25.76
+    devDependencies:
+      '@pokentara/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@pokentara/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.13.0
+        version: 22.20.1
+      eslint:
+        specifier: ^9.20.0
+        version: 9.39.5
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@22.20.1)(jsdom@29.1.1(@noble/hashes@2.2.0))(tsx@4.23.1)
+
   packages/typescript-config: {}
 
   packages/ui: {}
@@ -334,6 +371,9 @@ importers:
       '@pokentara/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@pokentara/realtime-protocol':
+        specifier: workspace:*
+        version: link:../../packages/realtime-protocol
       '@supabase/supabase-js':
         specifier: ^2.50.0
         version: 2.110.4
@@ -371,12 +411,30 @@ importers:
 
   services/game-server:
     dependencies:
+      '@pokentara/account-core':
+        specifier: workspace:*
+        version: link:../../packages/account-core
       '@pokentara/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@pokentara/game-core':
+        specifier: workspace:*
+        version: link:../../packages/game-core
       '@pokentara/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@pokentara/realtime-protocol':
+        specifier: workspace:*
+        version: link:../../packages/realtime-protocol
+      '@pokentara/world-art':
+        specifier: workspace:*
+        version: link:../../packages/world-art
+      '@supabase/supabase-js':
+        specifier: ^2.50.0
+        version: 2.110.4
+      ws:
+        specifier: ^8.18.0
+        version: 8.21.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       zod:
         specifier: ^3.24.0
         version: 3.25.76
@@ -390,6 +448,9 @@ importers:
       '@types/node':
         specifier: ^22.13.0
         version: 22.20.1
+      '@types/ws':
+        specifier: ^8.5.14
+        version: 8.18.1
       eslint:
         specifier: ^9.20.0
         version: 9.39.5
@@ -402,6 +463,9 @@ importers:
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@22.20.1)(jsdom@29.1.1(@noble/hashes@2.2.0))(tsx@4.23.1)
 
   services/worker:
     dependencies:

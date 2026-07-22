@@ -34,6 +34,10 @@ const MARKERS = [
   // (or code referencing it) may ever reach a production bundle.
   'pokentara-jwt-es256.import.jwk',
   '.secrets/pokentara-jwt',
+  // Phase 3: the committed fake realtime ticket secret lives in the
+  // SERVER-ONLY ticket module (realtime-protocol/ticket). Browser bundles
+  // treat tickets as opaque strings and must never contain this module.
+  'pokentara-fake-realtime-ticket-secret-dev-only',
 ];
 
 /** Production build outputs. `.next/cache` holds only local build caches. */

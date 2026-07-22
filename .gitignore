@@ -25,6 +25,9 @@ blob-report/
 # Local signing-key material (scripts/generate-jwt-signing-key.mjs output)
 .secrets/
 
+# Supabase CLI machine-local state (created by `supabase link`)
+supabase/.temp/
+
 # OS / editor noise
 .DS_Store
 Thumbs.db

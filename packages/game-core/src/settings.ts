@@ -12,6 +12,8 @@ export interface GameSettings {
   reducedMotion: boolean;
   touchControls: TouchControlMode;
   interfaceScale: InterfaceScale;
+  /** Render other players' usernames above their avatars (Phase 3). */
+  showPlayerNames: boolean;
   /**
    * Audio preferences. Volumes are whole numbers in [0, 100]; each mute is
    * independent and never erases its saved volume (unmuting restores it).
@@ -29,6 +31,7 @@ export const defaultSettings: GameSettings = {
   reducedMotion: false,
   touchControls: 'auto',
   interfaceScale: 100,
+  showPlayerNames: true,
   masterVolume: 80,
   masterMuted: false,
   musicVolume: 55,
@@ -51,6 +54,7 @@ const settingsSchema = z.object({
   interfaceScale: z
     .union([z.literal(90), z.literal(100), z.literal(110)])
     .catch(defaultSettings.interfaceScale),
+  showPlayerNames: z.boolean().catch(defaultSettings.showPlayerNames),
   masterVolume: volumeField(defaultSettings.masterVolume),
   masterMuted: z.boolean().catch(defaultSettings.masterMuted),
   musicVolume: volumeField(defaultSettings.musicVolume),

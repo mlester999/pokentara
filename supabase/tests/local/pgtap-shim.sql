@@ -47,6 +47,28 @@ begin
   return 'ok - ' || p_desc;
 end $$;
 
+create or replace function public.has_column(
+  p_schema text, p_table text, p_column text, p_desc text
+) returns text language plpgsql as $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = p_schema and table_name = p_table and column_name = p_column
+  ) then
+    raise exception 'has_column failed: %', p_desc;
+  end if;
+  return 'ok - ' || p_desc;
+end $$;
+
+create or replace function public.lives_ok(p_sql text, p_desc text)
+returns text language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok - ' || p_desc;
+exception when others then
+  raise exception 'lives_ok failed: % (%)', p_desc, sqlerrm;
+end $$;
+
 create or replace function public.throws_ok(
   p_sql text, p_errcode text, p_errmsg text, p_desc text
 ) returns text language plpgsql as $$

@@ -9,6 +9,14 @@ sound effects with full audio settings, a premium HUD with a non-pausing Game Me
 desktop / tablet / mobile controls, and a premium single-screen landing page drawn live from
 the game's own original art.
 
+**Phase 3 — Authoritative Multiplayer Core** adds real multiplayer: an authoritative game
+server (`services/game-server`), world channels with a server-enforced 40-player capacity,
+live presence with real populations, client-predicted / server-reconciled movement, remote
+player interpolation with nameplates, server-validated map transitions, World and Nearby
+chat, reconnect recovery and durable world-state persistence. See
+[docs/phase3-multiplayer.md](docs/phase3-multiplayer.md) for the full architecture,
+protocol, owner QA and hosted-migration instructions.
+
 All branding lives in `packages/config` (`gameBrand`, `gameConfig`) — nothing is hardcoded
 across apps. All Phase 1 art is original, generated procedurally at boot from
 `packages/world-art` (no third-party or ripped assets).
@@ -58,6 +66,17 @@ pnpm test:e2e         # Playwright suites (apps/game world + apps/web landing)
 pnpm format           # Prettier write
 ```
 
+Phase 3 multiplayer suites:
+
+```bash
+pnpm --filter @pokentara/game exec playwright test tests/e2e/multiplayer.spec.ts
+                      # multi-client browser tests (real fake-wallet sign-ins,
+                      # real API + two real game servers, started automatically)
+pnpm --filter @pokentara/service-game-server run load-test all
+                      # synthetic load: 40/80/120 players, churn, switching,
+                      # lodge transitions (see docs/phase3-multiplayer.md)
+```
+
 Run a single app: `pnpm --filter @pokentara/game dev` (same pattern for `web`, `admin`,
 `service-api`, `service-game-server`, `service-worker`).
 
@@ -69,26 +88,29 @@ Copy the `.env.example` in each app/service if you want to override defaults. Ev
 optional in Phase 1 and validated at startup; **no secrets exist anywhere in this phase.**
 Never put private keys, service keys or RPC credentials in `NEXT_PUBLIC_*` variables.
 
-| Workspace            | Variable                                                                                          | Purpose                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| apps/game            | `VITE_WEB_URL`                                                                                    | Shows a real "Return to website" link in the Game Menu     |
-| apps/web             | `NEXT_PUBLIC_GAME_URL`                                                                            | Play Now destination                                       |
-| apps/web             | `NEXT_PUBLIC_HOW_TO_PLAY_URL` / `NEXT_PUBLIC_DOCS_URL` / `NEXT_PUBLIC_ROADMAP_URL`                | Optional overrides for the internal routes                 |
-| apps/web             | `NEXT_PUBLIC_DISCORD_URL` / `NEXT_PUBLIC_X_URL`                                                   | Social links (hidden when unset)                           |
-| apps/web             | `NEXT_PUBLIC_SPECTATE_ENABLED` + `NEXT_PUBLIC_SPECTATE_URL`                                       | Spectate button (hidden unless both set)                   |
-| apps/web             | `NEXT_PUBLIC_SHOW_PLAYER_STATS` + `NEXT_PUBLIC_PLAYER_STATS_URL`                                  | Future real player statistics (off in Phase 1)             |
-| apps/web             | `NEXT_PUBLIC_SHOW_KENS_MINT` + `NEXT_PUBLIC_KENS_MINT_ADDRESS` + `NEXT_PUBLIC_SOLANA_NETWORK`     | Public KENS mint row (validated, hidden unless plausible)  |
-| apps/web             | `NEXT_PUBLIC_WALLET_CONNECT_ENABLED` + `NEXT_PUBLIC_REOWN_PROJECT_ID`                             | Wallet connect (hidden without both)                       |
-| apps/web             | `NEXT_PUBLIC_POKENTARA_AUTH_MODE` + `NEXT_PUBLIC_API_URL`                                         | Explicit auth mode + API origin (see Authentication modes) |
-| apps/game            | `VITE_POKENTARA_AUTH_MODE` + `VITE_API_URL`                                                       | Explicit auth mode + API origin (see Authentication modes) |
-| services/api         | `API_PORT`, `LOG_LEVEL`                                                                           | Defaults 4001 / info                                       |
-| services/api         | `POKENTARA_AUTH_MODE`                                                                             | Explicit auth mode: hosted / fake / disabled               |
-| services/api         | `SUPABASE_URL` + `SUPABASE_ANON_KEY` + `SUPABASE_SERVICE_ROLE_KEY` + `WEB_ORIGIN` + `GAME_ORIGIN` | Phase 2 account group — required in hosted (and fake) mode |
-| services/api         | `CORS_ALLOWED_ORIGINS`, `AUTH_COOKIE_NAME/DOMAIN/SECURE/SAME_SITE`                                | Optional CORS/cookie overrides                             |
-| repo root            | `SUPABASE_REMOTE_WRITES_APPROVED`                                                                 | Remote-write safety gate for `pnpm db:push` (default off)  |
-| repo root            | `RUN_HOSTED_SUPABASE_TESTS`                                                                       | Hosted-test safety gate for `pnpm db:test:hosted` (off)    |
-| services/game-server | `GAME_SERVER_PORT`, `LOG_LEVEL`                                                                   | Defaults 4002 / info                                       |
-| services/worker      | `LOG_LEVEL`, `WORKER_HEARTBEAT_MS`                                                                | Defaults info / 30000                                      |
+| Workspace            | Variable                                                                                                | Purpose                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| apps/game            | `VITE_WEB_URL`                                                                                          | Shows a real "Return to website" link in the Game Menu     |
+| apps/web             | `NEXT_PUBLIC_GAME_URL`                                                                                  | Play Now destination                                       |
+| apps/web             | `NEXT_PUBLIC_HOW_TO_PLAY_URL` / `NEXT_PUBLIC_DOCS_URL` / `NEXT_PUBLIC_ROADMAP_URL`                      | Optional overrides for the internal routes                 |
+| apps/web             | `NEXT_PUBLIC_DISCORD_URL` / `NEXT_PUBLIC_X_URL`                                                         | Social links (hidden when unset)                           |
+| apps/web             | `NEXT_PUBLIC_SPECTATE_ENABLED` + `NEXT_PUBLIC_SPECTATE_URL`                                             | Spectate button (hidden unless both set)                   |
+| apps/web             | `NEXT_PUBLIC_SHOW_PLAYER_STATS` + `NEXT_PUBLIC_PLAYER_STATS_URL`                                        | Future real player statistics (off in Phase 1)             |
+| apps/web             | `NEXT_PUBLIC_SHOW_KENS_MINT` + `NEXT_PUBLIC_KENS_MINT_ADDRESS` + `NEXT_PUBLIC_SOLANA_NETWORK`           | Public KENS mint row (validated, hidden unless plausible)  |
+| apps/web             | `NEXT_PUBLIC_WALLET_CONNECT_ENABLED` + `NEXT_PUBLIC_REOWN_PROJECT_ID`                                   | Wallet connect (hidden without both)                       |
+| apps/web             | `NEXT_PUBLIC_POKENTARA_AUTH_MODE` + `NEXT_PUBLIC_API_URL`                                               | Explicit auth mode + API origin (see Authentication modes) |
+| apps/game            | `VITE_POKENTARA_AUTH_MODE` + `VITE_API_URL`                                                             | Explicit auth mode + API origin (see Authentication modes) |
+| services/api         | `API_PORT`, `LOG_LEVEL`                                                                                 | Defaults 4001 / info                                       |
+| services/api         | `POKENTARA_AUTH_MODE`                                                                                   | Explicit auth mode: hosted / fake / disabled               |
+| services/api         | `SUPABASE_URL` + `SUPABASE_ANON_KEY` + `SUPABASE_SERVICE_ROLE_KEY` + `WEB_ORIGIN` + `GAME_ORIGIN`       | Phase 2 account group — required in hosted (and fake) mode |
+| services/api         | `CORS_ALLOWED_ORIGINS`, `AUTH_COOKIE_NAME/DOMAIN/SECURE/SAME_SITE`                                      | Optional CORS/cookie overrides                             |
+| services/api         | `REALTIME_TICKET_SECRET` + `GAME_SERVER_PUBLIC_URL` (+ `REALTIME_TICKET_TTL_SECONDS`)                   | Phase 3 realtime tickets — required in hosted mode         |
+| repo root            | `SUPABASE_REMOTE_WRITES_APPROVED`                                                                       | Remote-write safety gate for `pnpm db:push` (default off)  |
+| repo root            | `RUN_HOSTED_SUPABASE_TESTS`                                                                             | Hosted-test safety gate for `pnpm db:test:hosted` (off)    |
+| services/game-server | `GAME_SERVER_PORT`, `LOG_LEVEL`, `POKENTARA_AUTH_MODE`                                                  | Defaults 4002 / info / disabled (health-only shell)        |
+| services/game-server | `REALTIME_TICKET_SECRET` + `GAME_SERVER_ALLOWED_ORIGINS` + `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Phase 3 realtime group — required in hosted mode           |
+| services/game-server | `CHANNEL_CAPACITY`, `GAME_TICK_RATE`, `SNAPSHOT_RATE`, `INPUT_RATE_LIMIT`, `CHAT_*`, `REALTIME_*`       | Multiplayer tuning (validated, safe defaults; see example) |
+| services/worker      | `LOG_LEVEL`, `WORKER_HEARTBEAT_MS`                                                                      | Defaults info / 30000                                      |
 
 The service-role key is server-only — it must never appear in `NEXT_PUBLIC_*`/`VITE_*`
 variables, browser bundles, logs or commits.
@@ -247,16 +269,17 @@ can later be swapped in behind the same track ids without touching scene code.
   legacy entries without audio fields migrate to safe defaults (master 80 / music 55 /
   effects 70).
 
-## Future multiplayer channels (recorded requirement — not implemented)
+## Multiplayer channels (Phase 3)
 
-Approved for Phase 3, recorded centrally as `gameConfig.multiplayer.defaultChannelCapacity
-= 40`: world channels default to a maximum of 40 active players; capacity is configurable
-and enforced by the authoritative multiplayer server (clients can never bypass it); full
-channels reject joins cleanly; channel populations must be real; reconnection should prefer
-the previous channel; parties should switch together or receive a clear warning; switching
-must be blocked during locked activities (battle, trade/gift settlement, map transition,
-dungeon, boss instances and other authoritative activity). **No channel system, selector,
-population display or API exists in Phase 1** — nothing fake is shown.
+World channels are real and server-enforced (`gameConfig.multiplayer.defaultChannelCapacity
+= 40`, validated `CHANNEL_CAPACITY` env): capacity is checked atomically by the
+authoritative game server — clients can never bypass it; a full world spills into a newly
+created channel; every population shown in the HUD selector (`Ch 1 · 12/40`) is live server
+state; empty temporary channels are cleaned up; reconnection restores the previous channel
+when capacity permits; switching has a server-enforced cooldown and is blocked during map
+transitions. A channel spans all maps (crossing + lodge) and players render only
+same-channel, same-map players. Party-aware switching arrives with parties in a later
+phase. Full details: [docs/phase3-multiplayer.md](docs/phase3-multiplayer.md).
 
 ## Movement tuning (Phase 1 walk/run)
 
@@ -314,11 +337,13 @@ never tunnel through thin colliders even on slow frames.
 
 ## Phase discipline
 
-Phases 1 (foundation) and 2 (wallet accounts, profiles, human character creation, secure
-sessions, referral foundation) are implemented. There is still no multiplayer, chat,
-creatures, battles, inventory, currency, trading, referral rewards, or admin functionality
-anywhere in this codebase — by design. The blockchain surface is deliberately narrow:
-wallet-signature authentication (a signed message proving ownership — never a transaction,
-transfer or approval) plus the read-only KENS mint display. The game never requests SOL,
-tokens, spending authority, seed phrases or private keys. See the roadmap in the project
-brief; each later system arrives in its own approved phase.
+Phases 1 (foundation), 2 (wallet accounts, profiles, human character creation, secure
+sessions, referral foundation) and 3 (authoritative multiplayer: channels, presence,
+movement, chat, durable world state) are implemented. There are still no creatures,
+battles, story, quests, inventory, currency, trading, gifting, friends, parties, private
+messages, referral rewards, or admin functionality anywhere in this codebase — by design.
+Player levels do not exist and are never displayed. The blockchain surface is deliberately
+narrow: wallet-signature authentication (a signed message proving ownership — never a
+transaction, transfer or approval) plus the read-only KENS mint display. The game never
+requests SOL, tokens, spending authority, seed phrases or private keys. See the roadmap in
+the project brief; each later system arrives in its own approved phase.

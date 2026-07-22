@@ -17,6 +17,7 @@ import {
 } from '../game/bridge';
 import { paintAppearancePortraitDataUrl } from '@pokentara/world-art';
 import { ActionButton } from './ActionButton';
+import { ChannelSelector } from './ChannelSelector';
 import { VirtualJoystick } from './VirtualJoystick';
 import { useStoreState } from './hooks';
 
@@ -59,6 +60,7 @@ export function HudRoot() {
           </div>
 
           <div className="hud__top-right">
+            <ChannelSelector />
             <span className="area-badge pk-panel" data-testid="area-badge">
               {world.areaName || gameBrand.name}
             </span>

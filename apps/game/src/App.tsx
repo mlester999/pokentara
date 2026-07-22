@@ -1,15 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { AccountGate } from './account/AccountGate';
+import { playerStore } from './game/bridge';
 import { createPokentaraGame } from './game/createGame';
 import { initTransitions } from './game/transitions';
 import { initAudio } from './audio/audioManager';
 import { attachKeyboard } from './input/keyboard';
+import { realtimeClient } from './net/client';
 import { initSettings } from './settings/persistence';
+import { ChatPanel } from './ui/ChatPanel';
+import { ConnectionStatusOverlay } from './ui/ConnectionStatus';
 import { HudRoot } from './ui/HudRoot';
 import { OverlayRoot } from './ui/OverlayRoot';
 import { TransitionOverlay } from './ui/TransitionOverlay';
 
-/** The Phase 1 world, mounted only once the account gate allows entry. */
+/** The game world, mounted only once the account gate allows entry. */
 function GameWorld() {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -21,7 +25,12 @@ function GameWorld() {
     const detachKeyboard = attachKeyboard();
     const game = createPokentaraGame(host);
     const teardownTransitions = initTransitions(game);
+    // Authenticated entries (hosted or the fake test harness) join the
+    // realtime multiplayer world; the local Wanderer mode never connects.
+    const mode = playerStore.get().mode;
+    if (mode === 'online' || mode === 'test') realtimeClient.start();
     return () => {
+      realtimeClient.stop();
       teardownTransitions();
       detachKeyboard();
       teardownAudio();
@@ -34,6 +43,8 @@ function GameWorld() {
     <div className="app-root">
       <div ref={hostRef} className="game-host" data-testid="game-host" />
       <HudRoot />
+      <ChatPanel />
+      <ConnectionStatusOverlay />
       <OverlayRoot />
       <TransitionOverlay />
     </div>

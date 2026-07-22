@@ -20,6 +20,7 @@ import {
   type GameSettings,
 } from '@pokentara/game-core';
 import { defaultAppearance, type CharacterAppearance } from '@pokentara/account-core';
+import type { ChannelSummary, ChatMessagePayload, ChatScope } from '@pokentara/realtime-protocol';
 
 /**
  * The player's public identity for rendering: name, validated appearance
@@ -99,6 +100,69 @@ export const uiStore = createStore({
   /** True while a map transition runs; blocks local input and menu opening. */
   transitionActive: false,
 });
+
+/**
+ * Realtime multiplayer connection state for the interface (Phase 3).
+ * Every number here is real server state — never fabricated counts.
+ */
+export type ConnectionStatus =
+  | 'offline'
+  | 'connecting'
+  | 'authenticating'
+  | 'joining'
+  | 'synchronized'
+  | 'reconnecting'
+  | 'lost'
+  | 'replaced'
+  | 'protocol-mismatch'
+  | 'unavailable';
+
+export const multiplayerStore = createStore({
+  /** True only for hosted/fake authenticated sessions — never local mode. */
+  enabled: false,
+  status: 'offline' as ConnectionStatus,
+  /** The player's public multiplayer identity (never a wallet or UUID). */
+  publicId: '',
+  channelId: 0,
+  channels: [] as ChannelSummary[],
+  /** Epoch ms when the server-enforced switch cooldown ends; 0 = allowed. */
+  switchCooldownUntil: 0,
+  /** Set while a switch request is in flight. */
+  switching: false,
+  lastSwitchError: '' as string,
+});
+
+/** Real total of connected players across all channels. */
+export function totalOnlineCount(channels: ChannelSummary[]): number {
+  return channels.reduce((sum, channel) => sum + channel.population, 0);
+}
+
+export interface ChatEntry extends ChatMessagePayload {
+  /** True for locally generated status lines (rejections), rendered muted. */
+  system?: boolean;
+}
+
+const CHAT_BUFFER_LIMIT = 100;
+
+export const chatStore = createStore({
+  open: false,
+  activeScope: 'world' as ChatScope,
+  messages: [] as ChatEntry[],
+  unread: 0,
+});
+
+export function pushChatEntry(entry: ChatEntry): void {
+  const state = chatStore.get();
+  const messages = [...state.messages, entry].slice(-CHAT_BUFFER_LIMIT);
+  chatStore.set({
+    messages,
+    unread: state.open || entry.system ? state.unread : state.unread + 1,
+  });
+}
+
+export function resetChat(messages: ChatEntry[] = []): void {
+  chatStore.set({ messages: messages.slice(-CHAT_BUFFER_LIMIT), unread: 0 });
+}
 
 export interface DialoguePayload {
   kind: 'npc' | 'inspect';

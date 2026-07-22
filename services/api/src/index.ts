@@ -9,7 +9,12 @@
 import { createLogger } from '@pokentara/observability';
 import { loadEnv } from './env';
 import { createSupabaseGateway } from './gateway';
+import { loadDotEnv } from './load-dotenv';
 import { buildServer } from './server';
+
+// services/api/.env is the documented owner config path — load it before
+// validating env so hosted mode actually picks up Supabase + JWT settings.
+loadDotEnv();
 
 const env = loadEnv(process.env);
 const logger = createLogger({ service: 'api', level: env.logLevel });

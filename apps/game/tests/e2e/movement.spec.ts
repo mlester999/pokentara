@@ -25,6 +25,46 @@ test('WASD moves the player and updates facing', async ({ page }) => {
   );
 });
 
+test('all eight facings resolve while moving and persist when standing still', async ({ page }) => {
+  await waitForReady(page);
+  // Joystick injection via the debug hook starts and stops both axes
+  // atomically — staggered keyboard key-ups would legitimately pass through
+  // the cardinal direction for a frame on diagonals.
+  const setInput = (x: number, y: number) =>
+    page.evaluate(
+      ([jx, jy]) =>
+        (
+          window as unknown as {
+            __pokentara: { setMovementInput(partial: { joyX: number; joyY: number }): void };
+          }
+        ).__pokentara.setMovementInput({ joyX: jx!, joyY: jy! }),
+      [x, y],
+    );
+  // Rotation order matches the character-creator preview cycle.
+  const vectors: ReadonlyArray<[number, number, string]> = [
+    [0, -1, 'n'],
+    [0.7, -0.7, 'ne'],
+    [1, 0, 'e'],
+    [0.7, 0.7, 'se'],
+    [0, 1, 's'],
+    [-0.7, 0.7, 'sw'],
+    [-1, 0, 'w'],
+    [-0.7, -0.7, 'nw'],
+  ];
+  for (const [x, y, direction] of vectors) {
+    await setInput(x, y);
+    await page.waitForTimeout(250);
+    const moving = await getPlayer(page);
+    expect(moving.direction, `moving ${direction}`).toBe(direction);
+    await setInput(0, 0);
+    await page.waitForTimeout(200);
+    // Standing still preserves the last movement direction.
+    const idle = await getPlayer(page);
+    expect(idle.moving).toBe(false);
+    expect(idle.direction, `idle after ${direction}`).toBe(direction);
+  }
+});
+
 test('diagonal movement is normalized (never faster than straight)', async ({ page }) => {
   await waitForReady(page);
 

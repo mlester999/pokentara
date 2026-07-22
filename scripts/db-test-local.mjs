@@ -3,8 +3,9 @@
  * Docker-free local database verification.
  *
  * Boots a THROWAWAY PostgreSQL cluster in a temp directory, applies the
- * Supabase shim (roles + auth schema stand-ins), applies the Phase 2
- * migration, runs the behavioral test suite and tears everything down.
+ * Supabase shim (roles + auth schema stand-ins), applies EVERY migration
+ * in timestamp order, runs the behavioral test suites and tears
+ * everything down.
  * Nothing touches any real database; no network, no Docker, no Supabase
  * credentials involved.
  *
@@ -14,7 +15,7 @@
  *   3. common install locations (Homebrew, EDB installer)
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,12 +77,20 @@ try {
   const psql = (file) =>
     run('psql', [...psqlBase, '-d', 'pokentara_test', '-q', '-f', path.join(repoRoot, file)]);
 
+  const migrations = readdirSync(path.join(repoRoot, 'supabase/migrations'))
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+
   console.log('Applying Supabase shim…');
   psql('supabase/tests/local/supabase-shim.sql');
-  console.log('Applying Phase 2 migration…');
-  psql('supabase/migrations/20260716090000_phase2_wallet_accounts.sql');
-  console.log('Running behavioral tests…');
+  for (const migration of migrations) {
+    console.log(`Applying migration ${migration}…`);
+    psql(`supabase/migrations/${migration}`);
+  }
+  console.log('Running Phase 2 behavioral tests…');
   psql('supabase/tests/local/behavior-tests.sql');
+  console.log('Running Phase 3 behavioral tests…');
+  psql('supabase/tests/local/behavior-tests-phase3.sql');
 
   // Also EXECUTE the hosted pgTAP suite against a second clean database via
   // the minimal pgTAP shim (the real extension only exists on hosted
@@ -90,18 +99,23 @@ try {
   run('psql', [...psqlBase, '-d', 'postgres', '-c', 'create database pokentara_pgtap']);
   const pgtapPsql = (args) => run('psql', [...psqlBase, '-d', 'pokentara_pgtap', '-q', ...args]);
   pgtapPsql(['-f', path.join(repoRoot, 'supabase/tests/local/supabase-shim.sql')]);
-  pgtapPsql([
-    '-f',
-    path.join(repoRoot, 'supabase/migrations/20260716090000_phase2_wallet_accounts.sql'),
-  ]);
+  for (const migration of migrations) {
+    pgtapPsql(['-f', path.join(repoRoot, `supabase/migrations/${migration}`)]);
+  }
   pgtapPsql(['-f', path.join(repoRoot, 'supabase/tests/local/pgtap-shim.sql')]);
-  const pgtapSuite = readFileSync(
-    path.join(repoRoot, 'supabase/tests/database/0001_phase2_wallet_accounts.test.sql'),
-    'utf8',
-  ).replace(/^create extension if not exists pgtap.*$/m, '-- (pgtap shimmed locally)');
-  const pgtapTemp = path.join(workDir, 'pgtap-suite.sql');
-  writeFileSync(pgtapTemp, pgtapSuite);
-  run('psql', [...psqlBase, '-d', 'pokentara_pgtap', '-q', '-f', pgtapTemp]);
+  const pgtapSuites = readdirSync(path.join(repoRoot, 'supabase/tests/database'))
+    .filter((name) => name.endsWith('.test.sql'))
+    .sort();
+  for (const suite of pgtapSuites) {
+    console.log(`Validating hosted pgTAP suite ${suite}…`);
+    const pgtapSuite = readFileSync(
+      path.join(repoRoot, `supabase/tests/database/${suite}`),
+      'utf8',
+    ).replace(/^create extension if not exists pgtap.*$/m, '-- (pgtap shimmed locally)');
+    const pgtapTemp = path.join(workDir, `pgtap-${suite}`);
+    writeFileSync(pgtapTemp, pgtapSuite);
+    run('psql', [...psqlBase, '-d', 'pokentara_pgtap', '-q', '-f', pgtapTemp]);
+  }
 
   console.log('\nAll local database tests passed.');
 } catch (error) {

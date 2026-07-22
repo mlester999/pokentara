@@ -209,6 +209,63 @@ describe('loadEnv — cookie and CORS hardening (unchanged behavior)', () => {
     expect(() => loadEnv({ ...configuredSource, CORS_ALLOWED_ORIGINS: '*' })).toThrow();
   });
 
+  it('treats blank optional cookie/CORS entries as unset (owner .env templates)', () => {
+    const env = loadEnv({
+      ...configuredSource,
+      CORS_ALLOWED_ORIGINS: '',
+      AUTH_COOKIE_NAME: '',
+      AUTH_COOKIE_DOMAIN: '',
+      AUTH_COOKIE_SECURE: '',
+      AUTH_COOKIE_SAME_SITE: '',
+      POKENTARA_JWT_ISSUER: '',
+      POKENTARA_JWT_AUDIENCE: '',
+      SOLANA_NETWORK: '',
+    });
+    expect(env.account?.allowedOrigins).toEqual(['http://localhost:3005', 'http://localhost:4173']);
+    expect(env.account?.cookie).toMatchObject({
+      name: 'pk_session',
+      secure: false,
+      sameSite: 'lax',
+      domain: undefined,
+    });
+    expect(env.account?.accountJwt.issuer).toBe('pokentara-api');
+    expect(env.account?.solanaNetwork).toBe('mainnet-beta');
+  });
+
+  it('applies fake-mode realtime defaults and validates hosted realtime config', () => {
+    const {
+      REALTIME_TICKET_SECRET: _s,
+      GAME_SERVER_PUBLIC_URL: _u,
+      ...withoutRealtime
+    } = configuredSource;
+    // Fake mode: zero realtime config needed (committed dev secret + local URL).
+    const fake = loadEnv(withoutRealtime);
+    expect(fake.account?.realtime.gameServerUrl).toBe('ws://localhost:4102/realtime');
+    expect(fake.account?.realtime.ticketTtlSeconds).toBe(45);
+
+    // Hosted mode: both are required, the fake secret is rejected, and
+    // production insists on wss://.
+    expect(() => loadEnv({ ...withoutRealtime, POKENTARA_AUTH_MODE: 'hosted' })).toThrow(
+      /REALTIME_TICKET_SECRET/,
+    );
+    expect(() =>
+      loadEnv({
+        ...configuredSource,
+        POKENTARA_AUTH_MODE: 'hosted',
+        REALTIME_TICKET_SECRET: 'pokentara-fake-realtime-ticket-secret-dev-only',
+      }),
+    ).toThrow(/fake/);
+    expect(() =>
+      loadEnv({
+        ...hostedProductionSource,
+        GAME_SERVER_PUBLIC_URL: 'ws://plain.example/realtime',
+      }),
+    ).toThrow(/wss/);
+    expect(() =>
+      loadEnv({ ...hostedProductionSource, GAME_SERVER_PUBLIC_URL: 'https://web.example' }),
+    ).toThrow(/ws:\/\/ or wss:\/\//);
+  });
+
   it('forces Secure cookies in production', () => {
     expect(() => loadEnv({ ...hostedProductionSource, AUTH_COOKIE_SECURE: 'false' })).toThrow(
       /Secure/,

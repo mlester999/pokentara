@@ -32,11 +32,30 @@ import {
 } from '@pokentara/account-core';
 import { EnvValidationError, validateEnv } from '@pokentara/observability';
 import {
+  FAKE_REALTIME_TICKET_SECRET,
+  MIN_TICKET_SECRET_LENGTH,
+} from '@pokentara/realtime-protocol/ticket';
+import {
   ACCOUNT_JWT_ALGORITHM,
   parseAccountSigningKey,
   type AccountJwtSigner,
   type SigningKeyProblem,
 } from './jwt';
+
+/**
+ * Treat blank `.env` entries (`KEY=`) as unset. Owner templates leave optional
+ * keys present but empty; Node's env-file loader keeps those as `""`, which
+ * would otherwise fail enum/string optional schemas.
+ */
+function stripEmptyEnv(
+  source: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(source)) {
+    out[key] = value === '' ? undefined : value;
+  }
+  return out;
+}
 
 const baseSchema = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4001),
@@ -65,7 +84,20 @@ const supabaseGroupSchema = z.object({
   AUTH_COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).optional(),
   /** Rate-limit multiplier for load tests and the dev harness (default 1). */
   AUTH_RATE_LIMIT_MULTIPLIER: z.coerce.number().int().min(1).max(100).optional(),
+  /** Shared HMAC secret for realtime connection tickets (game server). */
+  REALTIME_TICKET_SECRET: z.string().min(MIN_TICKET_SECRET_LENGTH).optional(),
+  /** Public WebSocket URL of the game server, returned to clients. */
+  GAME_SERVER_PUBLIC_URL: z.string().optional(),
+  REALTIME_TICKET_TTL_SECONDS: z.coerce.number().int().min(15).max(120).optional(),
 });
+
+export interface RealtimeTicketEnv {
+  /** Shared with services/game-server; never client-visible. */
+  ticketSecret: string;
+  ticketTtlSeconds: number;
+  /** ws:// or wss:// URL clients connect to (wss:// required in production). */
+  gameServerUrl: string;
+}
 
 export interface AccountEnv {
   supabaseUrl: string;
@@ -79,6 +111,8 @@ export interface AccountEnv {
   allowedOrigins: string[];
   cookie: CookieSettings;
   rateLimitMultiplier: number;
+  /** Realtime ticket issuance (Phase 3 multiplayer). */
+  realtime: RealtimeTicketEnv;
 }
 
 export interface ApiEnv {
@@ -155,10 +189,73 @@ function resolveServerAuthMode(
   return { mode: raw as AuthMode, defaulted: false };
 }
 
+function resolveRealtimeEnv(
+  group: {
+    REALTIME_TICKET_SECRET?: string;
+    GAME_SERVER_PUBLIC_URL?: string;
+    REALTIME_TICKET_TTL_SECONDS?: number;
+  },
+  mode: 'hosted' | 'fake',
+  production: boolean,
+): RealtimeTicketEnv {
+  let ticketSecret = group.REALTIME_TICKET_SECRET ?? null;
+  let gameServerUrl = group.GAME_SERVER_PUBLIC_URL ?? null;
+
+  if (mode === 'fake') {
+    ticketSecret = ticketSecret ?? FAKE_REALTIME_TICKET_SECRET;
+    gameServerUrl = gameServerUrl ?? 'ws://localhost:4102/realtime';
+  } else {
+    if (!ticketSecret) {
+      throw new EnvValidationError(
+        'Environment validation failed:\n  - REALTIME_TICKET_SECRET: required in hosted mode ' +
+          `(min ${MIN_TICKET_SECRET_LENGTH} characters, shared with services/game-server)`,
+      );
+    }
+    if (ticketSecret === FAKE_REALTIME_TICKET_SECRET) {
+      throw new EnvValidationError(
+        'Environment validation failed:\n  - REALTIME_TICKET_SECRET: the committed fake ' +
+          'development secret is not allowed in hosted mode',
+      );
+    }
+    if (!gameServerUrl) {
+      throw new EnvValidationError(
+        'Environment validation failed:\n  - GAME_SERVER_PUBLIC_URL: required in hosted mode ' +
+          '(the public ws:// or wss:// game-server URL returned to clients)',
+      );
+    }
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(gameServerUrl);
+  } catch {
+    throw new EnvValidationError(
+      'Environment validation failed:\n  - GAME_SERVER_PUBLIC_URL: not a valid URL',
+    );
+  }
+  if (parsedUrl.protocol !== 'ws:' && parsedUrl.protocol !== 'wss:') {
+    throw new EnvValidationError(
+      'Environment validation failed:\n  - GAME_SERVER_PUBLIC_URL: must use ws:// or wss://',
+    );
+  }
+  if (production && parsedUrl.protocol !== 'wss:') {
+    throw new EnvValidationError(
+      'Environment validation failed:\n  - GAME_SERVER_PUBLIC_URL: production requires wss://',
+    );
+  }
+
+  return {
+    ticketSecret,
+    ticketTtlSeconds: group.REALTIME_TICKET_TTL_SECONDS ?? 45,
+    gameServerUrl,
+  };
+}
+
 export function loadEnv(source: Record<string, string | undefined>): ApiEnv {
-  const base = validateEnv(baseSchema, source);
+  const normalized = stripEmptyEnv(source);
+  const base = validateEnv(baseSchema, normalized);
   const production = base.NODE_ENV === 'production';
-  const { mode, defaulted } = resolveServerAuthMode(source, production);
+  const { mode, defaulted } = resolveServerAuthMode(normalized, production);
 
   let account: AccountEnv | null = null;
 
@@ -166,7 +263,7 @@ export function loadEnv(source: Record<string, string | undefined>): ApiEnv {
     // The legacy shared Supabase JWT secret is no longer an accepted signer.
     // Failing loudly (instead of ignoring it) guarantees no deployment keeps
     // a hidden HS256 path or believes the old variable still does something.
-    if ((source.SUPABASE_JWT_SECRET ?? '') !== '') {
+    if ((normalized.SUPABASE_JWT_SECRET ?? '') !== '') {
       throw new EnvValidationError(
         'Environment validation failed:\n  - SUPABASE_JWT_SECRET: no longer used and must be ' +
           'removed. Account JWTs are signed with the Pokentara-owned asymmetric key ' +
@@ -175,7 +272,7 @@ export function loadEnv(source: Record<string, string | undefined>): ApiEnv {
       );
     }
 
-    const group = validateEnv(supabaseGroupSchema, source);
+    const group = validateEnv(supabaseGroupSchema, normalized);
 
     const signingKey = parseAccountSigningKey(group.POKENTARA_JWT_PRIVATE_KEY);
     if (!signingKey.ok) {
@@ -214,6 +311,7 @@ export function loadEnv(source: Record<string, string | undefined>): ApiEnv {
       allowedOrigins,
       cookie,
       rateLimitMultiplier: group.AUTH_RATE_LIMIT_MULTIPLIER ?? 1,
+      realtime: resolveRealtimeEnv(group, mode, production),
     };
   }
 

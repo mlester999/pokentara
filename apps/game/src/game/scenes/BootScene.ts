@@ -4,12 +4,8 @@
  * all art is original, painted into canvases at boot (see @pokentara/world-art).
  */
 import Phaser from 'phaser';
-import { gameConfig } from '@pokentara/config';
 import type { CharacterPalette, CharacterVariant, PaintedSheet } from '@pokentara/world-art';
 import {
-  DIRECTION_ROWS,
-  FRAME_H,
-  FRAME_W,
   keeperPalette,
   paintAppearanceSheet,
   paintBarrel,
@@ -35,6 +31,7 @@ import {
   worldMaps,
 } from '@pokentara/world-art';
 import { playerStore } from '../bridge';
+import { registerCharacterSheet } from '../sheets';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -102,34 +99,6 @@ export class BootScene extends Phaser.Scene {
   }
 
   private registerSheet(prefix: string, sheet: PaintedSheet): void {
-    const texture = this.textures.addCanvas(`${prefix}-sheet`, sheet.canvas);
-    if (!texture) throw new Error(`Failed to register texture ${prefix}-sheet`);
-
-    DIRECTION_ROWS.forEach((dir, row) => {
-      const oy = row * FRAME_H;
-      texture.add(`idle-${dir}-0`, 0, 0, oy, FRAME_W, FRAME_H);
-      texture.add(`idle-${dir}-1`, 0, FRAME_W, oy, FRAME_W, FRAME_H);
-      for (let f = 0; f < 4; f++) {
-        texture.add(`walk-${dir}-${f}`, 0, FRAME_W * (2 + f), oy, FRAME_W, FRAME_H);
-      }
-
-      this.anims.create({
-        key: `${prefix}-idle-${dir}`,
-        frames: [
-          { key: `${prefix}-sheet`, frame: `idle-${dir}-0` },
-          { key: `${prefix}-sheet`, frame: `idle-${dir}-1` },
-        ],
-        frameRate: 1.4,
-        repeat: -1,
-      });
-      this.anims.create({
-        key: `${prefix}-walk-${dir}`,
-        // Base playback is the run rate; walking slows it via anims.timeScale
-        // so walk↔run transitions never restart the cycle.
-        frames: [0, 1, 2, 3].map((f) => ({ key: `${prefix}-sheet`, frame: `walk-${dir}-${f}` })),
-        frameRate: gameConfig.movement.runAnimationRate,
-        repeat: -1,
-      });
-    });
+    registerCharacterSheet(this, prefix, sheet);
   }
 }

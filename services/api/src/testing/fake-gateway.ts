@@ -28,6 +28,7 @@ export const testAppearance: CharacterAppearance = {
 
 export interface FakeAccount {
   id: string;
+  publicId: string;
   onboardingStatus: OnboardingStatus;
   username: string | null;
   usernameChangedAt: string | null;
@@ -74,6 +75,7 @@ export class FakeGateway implements DataGateway {
     this.accountCounter += 1;
     const account: FakeAccount = {
       id: `00000000-0000-4000-a000-${String(this.accountCounter).padStart(12, '0')}`,
+      publicId: `11111111-0000-4000-b000-${String(this.accountCounter).padStart(12, '0')}`,
       onboardingStatus: 'pending',
       username: null,
       usernameChangedAt: null,
@@ -182,6 +184,7 @@ export class FakeGateway implements DataGateway {
     const account = this.accounts.get(accountId);
     if (!account) return null;
     return {
+      publicId: account.publicId,
       onboardingStatus: account.onboardingStatus,
       username: account.username,
       usernameChangedAt: account.usernameChangedAt,

@@ -13,7 +13,7 @@ import { ed25519 } from '@noble/curves/ed25519.js';
 import { base58Encode } from '@pokentara/account-core';
 
 export interface FakeWallet {
-  label: 'onboarded' | 'fresh' | 'third';
+  label: 'onboarded' | 'buddy' | 'fresh' | 'third';
   /** 32-byte ed25519 seed, hex. Public, deterministic, dev-only. */
   seedHex: string;
   /** Base58 Solana address derived from the seed. */
@@ -39,11 +39,14 @@ function walletFrom(label: FakeWallet['label']): FakeWallet {
 /**
  * The documented fake wallets:
  *  - onboarded → fully onboarded account (username Marky, code Q29SZ4S)
+ *  - buddy     → second fully onboarded account (username Scout) so
+ *                multi-client multiplayer tests have two real players
  *  - fresh     → account exists after first sign-in, no character yet
  *  - third     → never pre-registered; exercises first-login creation
  */
 export const FAKE_WALLETS: readonly FakeWallet[] = [
   walletFrom('onboarded'),
+  walletFrom('buddy'),
   walletFrom('fresh'),
   walletFrom('third'),
 ];
